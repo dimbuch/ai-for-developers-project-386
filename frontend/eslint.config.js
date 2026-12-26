@@ -7,7 +7,10 @@ import globals from 'globals';
 
 export default [
   {
-    ignores: ['dist/**', 'node_modules/**'],
+    // Сгенерированный SDK и build-скрипты не линтятся:
+    // src/api — код из @hey-api/openapi-ts (browser globals типа RequestInit),
+    // scripts — Node-скрипты (console/process/URL).
+    ignores: ['dist/**', 'node_modules/**', 'src/api/**', 'scripts/**'],
   },
   js.configs.recommended,
   {

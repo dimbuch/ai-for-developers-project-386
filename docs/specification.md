@@ -148,8 +148,10 @@ function filterAvailableSlots(slots: Slot[], bookings: Booking[]): Slot[] {
 | Рабочие часы | Хардкод: 09:00–18:00 UTC |
 | Конкурентность | Синхронная проверка в Node.js event loop |
 | Токен отмены | `crypto.randomUUID()` (UUID v4) |
-| TypeSpec | Только спецификация, без кодогенерации |
-| Тесты | Backend API (fastify.inject) + unit-тесты логики |
+| TypeSpec | Контракт `.tsp` → OpenAPI → TypeScript SDK (`@hey-api/openapi-ts`); фронтенд ходит в API через сгенерированный SDK |
+| Цепочка генерации | `mise run generate`: `tsp compile --emit @typespec/openapi3` → `@hey-api/openapi-ts` |
+| Единая команда проверок | `mise run check` (lint + typecheck + test), `mise run e2e` для браузерных сценариев |
+| Тесты | Backend API (fastify.inject) + unit-тесты логики + E2E (Playwright) |
 
 ## 6. Вне области задачи
 
