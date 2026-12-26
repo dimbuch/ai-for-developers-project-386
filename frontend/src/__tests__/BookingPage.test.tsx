@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router-dom'
 import BookingPage from '../pages/BookingPage'
 
 describe('BookingPage', () => {
-  it('рендерит заглушку страницы записи', () => {
+  it('рендерит заголовок и пустое состояние когда нет типов встреч', async () => {
     render(
       <MemoryRouter initialEntries={['/booking']}>
         <BookingPage />
@@ -12,7 +12,10 @@ describe('BookingPage', () => {
     )
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Страница записи')
-    expect(screen.getByText('Эта страница в разработке')).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /На главную/ })).toBeInTheDocument()
+    
+    // Ждём пока загрузятся данные и отобразится пустое состояние
+    const emptyMessage = await screen.findByText('Пока нет доступных типов встреч')
+    expect(emptyMessage).toBeInTheDocument()
   })
 })
+

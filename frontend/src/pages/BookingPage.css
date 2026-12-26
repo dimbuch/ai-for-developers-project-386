@@ -1,0 +1,173 @@
+.booking {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 2rem;
+}
+
+.booking-title {
+  font-size: 2rem;
+  margin-bottom: 1.5rem;
+  color: #333;
+}
+
+.booking-error {
+  background-color: #fee;
+  border: 1px solid #fcc;
+  color: #c33;
+  padding: 1rem;
+  border-radius: 4px;
+  margin-bottom: 1rem;
+}
+
+.booking-empty {
+  text-align: center;
+  padding: 3rem 1rem;
+  color: #666;
+}
+
+.booking-empty p {
+  margin: 0.5rem 0;
+}
+
+.booking-empty-hint {
+  font-size: 0.9rem;
+  color: #999;
+}
+
+.booking-content {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem;
+}
+
+.booking-section {
+  background: white;
+  border-radius: 8px;
+  padding: 1.5rem;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+}
+
+.booking-section-title {
+  font-size: 1.25rem;
+  margin-bottom: 1rem;
+  color: #333;
+}
+
+/* Типы встречи */
+.event-types-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.event-type-card {
+  text-align: left;
+  padding: 1rem;
+  border: 2px solid #e0e0e0;
+  border-radius: 6px;
+  background: white;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.event-type-card:hover {
+  border-color: #4a90e2;
+  background-color: #f0f7ff;
+}
+
+.event-type-card.selected {
+  border-color: #4a90e2;
+  background-color: #e3f2fd;
+}
+
+.event-type-name {
+  font-weight: 600;
+  font-size: 1.1rem;
+  margin-bottom: 0.25rem;
+  color: #333;
+}
+
+.event-type-description {
+  font-size: 0.9rem;
+  color: #666;
+  margin-bottom: 0.5rem;
+}
+
+.event-type-duration {
+  font-size: 0.85rem;
+  color: #4a90e2;
+  font-weight: 500;
+}
+
+/* Календарь */
+.calendar-days {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+  gap: 0.5rem;
+}
+
+.calendar-day {
+  padding: 0.75rem 0.5rem;
+  border: 2px solid #e0e0e0;
+  border-radius: 6px;
+  background: white;
+  cursor: pointer;
+  transition: all 0.2s;
+  font-size: 0.9rem;
+  text-align: center;
+}
+
+.calendar-day:hover {
+  border-color: #4a90e2;
+  background-color: #f0f7ff;
+}
+
+.calendar-day.selected {
+  border-color: #4a90e2;
+  background-color: #4a90e2;
+  color: white;
+  font-weight: 600;
+}
+
+/* Слоты */
+.slots-loading {
+  text-align: center;
+  padding: 2rem;
+  color: #666;
+}
+
+.slots-empty {
+  text-align: center;
+  padding: 2rem;
+  color: #666;
+}
+
+.slots-empty p {
+  margin: 0.5rem 0;
+}
+
+.slots-empty-hint {
+  font-size: 0.9rem;
+  color: #999;
+}
+
+.slots-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 0.75rem;
+}
+
+.slot-button {
+  padding: 0.75rem 1rem;
+  border: 2px solid #e0e0e0;
+  border-radius: 6px;
+  background: white;
+  cursor: not-allowed;
+  font-size: 0.9rem;
+  transition: all 0.2s;
+  opacity: 0.7;
+}
+
+.slot-button:hover {
+  border-color: #ccc;
+}

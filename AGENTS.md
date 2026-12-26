@@ -42,6 +42,8 @@ mise run build      # сборка обоих пакетов
 ### Коммиты
 Conventional Commits: `feat:`, `fix:`, `docs:`, `style:`, `refactor:`, `test:`, `chore:`
 
+Каждый коммит ссылается на тикет в issue tracker'е (`dimbuch/ai-for-developers-project-386`): номер issue добавляется в заголовок через `(#<номер>)`, например `feat: бронирование слотов (#42)`.
+
 ### Ветки
 - `main` — стабильная версия
 - `feature/<описание>`, `fix/<описание>` — рабочие ветки
