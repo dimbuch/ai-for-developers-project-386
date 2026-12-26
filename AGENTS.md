@@ -2,96 +2,52 @@
 
 Учебный проект Хекслета: сервис для бронирования календаря (аналог cal.com).
 
-## Стек
-
-- **Бекенд**: Fastify + TypeScript
-- **Фронтенд**: Vite + React + TypeScript
-- **Тесты**: Vitest
-- **Линтеры**: ESLint + Prettier
-- **Менеджер задач**: mise
-
-## Команды
-
-### Разработка
+## Быстрый старт
 
 ```bash
-# Запуск бекенда
-mise run dev-backend
-
-# Запуск фронтенда
-mise run dev-frontend
-
-# Установка зависимостей
-mise run setup
+mise run setup         # Установка зависимостей (backend + frontend)
+mise run dev-backend   # Backend на :3000 (tsx watch src/server.ts)
+mise run dev-frontend  # Frontend на :5173 (vite, проксирует /api → localhost:3000)
 ```
 
-### Проверки
+## Команды проверки
 
 ```bash
-# Все проверки разом (линтеры + типы + тесты)
-mise run check
-
-# Только линтеры
-mise run lint
-
-# Только проверка типов
-mise run typecheck
-
-# Только тесты
-mise run test
+mise run check      # lint + typecheck + test (последовательно: backend → frontend)
+mise run lint       # только ESLint
+mise run typecheck  # только tsc --noEmit
+mise run test       # только vitest
+mise run build      # сборка обоих пакетов
 ```
 
-### Сборка
+**Важно**: команды `mise run *` идут в порядке backend → frontend. CI (`.github/workflows/check.yml`) запускает на каждый push: install → `mise run check`.
 
-```bash
-mise run build
-```
+## Архитектура
 
-## Структура проекта
+**Backend**: Fastify, точка входа `backend/src/server.ts`, экспорт `{ fastify }` для тестов через `fastify.inject()`. CORS включён для всех origins (`origin: true`).
 
-```
-.
-├── backend/          # Fastify сервер
-│   ├── src/
-│   │   ├── server.ts
-│   │   └── __tests__/
-│   └── package.json
-├── frontend/         # Vite + React
-│   ├── src/
-│   │   ├── App.tsx
-│   │   └── main.tsx
-│   └── package.json
-├── mise.toml         # Версии инструментов и задачи
-└── AGENTS.md         # Этот файл
-```
+**Frontend**: Vite + React, точка входа `frontend/src/main.tsx`, компонент `App.tsx`. Прокси `/api/*` → `http://localhost:3000/*` настроен в `vite.config.ts`.
+
+**Тесты**: backend использует `fastify.inject()` для изолированных HTTP-тестов без запуска сервера. Frontend пока содержит только smoke-тест.
+
+## Конфигурация
+
+- **Node**: 26 (через mise.toml)
+- **TypeScript**: strict mode включён в обоих пакетах
+- **ESLint**: v9 с TypeScript parser; frontend добавляет react-hooks и react-refresh plugins
+- **Vitest**: v2, тесты ищутся автоматически в `src/__tests__/*.test.ts`
 
 ## Правила
 
 ### Коммиты
-
-Используем формат [Conventional Commits](https://www.conventionalcommits.org/):
-
-- `feat:` — новая функциональность
-- `fix:` — исправление бага
-- `docs:` — изменения в документации
-- `style:` — изменения форматирования кода
-- `refactor:` — рефакторинг без изменения функциональности
-- `test:` — добавление или изменение тестов
-- `chore:` — изменения в сборке, конфигурации и т.д.
-
-Пример:
-```
-feat: добавить эндпоинт для получения типов встреч
-```
+Conventional Commits: `feat:`, `fix:`, `docs:`, `style:`, `refactor:`, `test:`, `chore:`
 
 ### Ветки
-
 - `main` — стабильная версия
-- Feature-ветки: `feature/<описание>`
-- Fix-ветки: `fix/<описание>`
+- `feature/<описание>`, `fix/<описание>` — рабочие ветки
 
-### Код
+### Проверки
+Перед коммитом: `mise run check` (линтеры должны проходить без ошибок). TypeScript strict mode обязателен.
 
-- TypeScript strict mode включён
-- Перед коммитом запускай `mise run check`
-- Линтеры должны проходить без ошибок
+### CI
+Не удалять и не переименовывать `.github/workflows/hexlet-check.yml` — это автоматические тесты Хекслета. Файл `check.yml` отвечает за обычные проверки.
