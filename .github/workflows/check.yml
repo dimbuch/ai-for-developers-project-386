@@ -19,7 +19,11 @@ jobs:
       - name: Install dependencies
         run: |
           cd backend && npm install
-          cd ../frontend && npm install
+          cd ../backend/spec && npm install
+          cd ../../frontend && npm install
+
+      - name: Compile TypeSpec contract
+        run: cd backend/spec && npm run generate
 
       - name: Run checks
         run: mise run check
