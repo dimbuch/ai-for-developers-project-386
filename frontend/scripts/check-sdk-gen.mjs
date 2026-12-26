@@ -63,8 +63,13 @@ try {
 
   const diffs = [];
   const allKeys = new Set([...committed.keys(), ...fresh.keys()]);
+  
+  // client.gen.ts модифицируется вручную для настройки baseURL, поэтому исключаем его из сравнения
+  const excludedFiles = new Set(['client.gen.ts']);
 
   for (const key of allKeys) {
+    if (excludedFiles.has(key)) continue;
+    
     const a = committed.get(key);
     const b = fresh.get(key);
     if (a === undefined) {
