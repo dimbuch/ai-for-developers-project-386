@@ -75,14 +75,23 @@ describe('BookingPage', () => {
       </MemoryRouter>,
     )
 
+    // Ждём завершения всех асинхронных эффектов: типы + слоты загружены, loading снят.
+    // waitFor поллит до таймаута, гарантируя устойчивость на медленных CI-раннерах.
+    await waitFor(
+      () => {
+        expect(mockEventTypesList).toHaveBeenCalled()
+        expect(mockSlotsList).toHaveBeenCalled()
+      },
+      { timeout: 10000 },
+    )
+
     // Критерий готовности тикета #9: Гость понимает, почему день пуст.
-    // findByText поллит DOM до таймаута — детерминированно ждёт целевого состояния.
     expect(
-      await screen.findByText('На этот день нет свободных слотов', undefined, { timeout: 5000 }),
+      await screen.findByText('На этот день нет свободных слотов', undefined, { timeout: 10000 }),
     ).toBeInTheDocument()
     expect(
       await screen.findByText(/все интервалы этого дня уже забронированы/, undefined, {
-        timeout: 5000,
+        timeout: 10000,
       }),
     ).toBeInTheDocument()
   })
