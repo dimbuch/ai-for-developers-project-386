@@ -10,6 +10,11 @@ backend/dist/
 frontend/dist/
 backend/spec/tsp-output/
 
+# TypeScript build artifacts (tsc -b, composite projects)
+*.tsbuildinfo
+frontend/vite.config.js
+frontend/vite.config.d.ts
+
 # Logs
 *.log
 npm-debug.log*

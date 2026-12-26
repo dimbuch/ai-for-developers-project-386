@@ -30,6 +30,15 @@ export function createEventType(data: { name: string; description?: string; dura
   return eventType
 }
 
+export function updateEventType(id: string, data: { name: string; description?: string; durationMinutes: DurationMinutes }): EventType | undefined {
+  const existing = eventTypes.get(id)
+  if (!existing) return undefined
+
+  const updated: EventType = { id, ...data }
+  eventTypes.set(id, updated)
+  return updated
+}
+
 export function deleteEventType(id: string): boolean {
   return eventTypes.delete(id)
 }

@@ -46,6 +46,9 @@ describe('GET /api/slots', () => {
       const start = new Date(slot.start)
       const end = new Date(slot.end)
       expect(start.getTime()).toBeLessThan(end.getTime())
+
+      // Слоты должны принадлежать запрошенному дню (UTC)
+      expect(start.toISOString().split('T')[0]).toBe(dateStr)
     })
 
     it('возвращает 200 и пустой массив, когда все слоты заняты', async () => {
@@ -94,7 +97,8 @@ describe('GET /api/slots', () => {
       expect(response.statusCode).toBe(404)
 
       const body = JSON.parse(response.body)
-      expect(body).toHaveProperty('error')
+      expect(body).toHaveProperty('code')
+      expect(body).toHaveProperty('message')
     })
 
     it('возвращает 400 для даты вне окна записи (15-й день)', async () => {
@@ -124,7 +128,8 @@ describe('GET /api/slots', () => {
       expect(response.statusCode).toBe(400)
 
       const body = JSON.parse(response.body)
-      expect(body).toHaveProperty('error')
+      expect(body).toHaveProperty('code')
+      expect(body).toHaveProperty('message')
     })
 
     it('возвращает 400 при отсутствии параметра eventTypeId', async () => {
@@ -140,7 +145,8 @@ describe('GET /api/slots', () => {
       expect(response.statusCode).toBe(400)
 
       const body = JSON.parse(response.body)
-      expect(body).toHaveProperty('error')
+      expect(body).toHaveProperty('code')
+      expect(body).toHaveProperty('message')
     })
 
     it('возвращает 400 при отсутствии параметра date', async () => {
@@ -165,7 +171,8 @@ describe('GET /api/slots', () => {
       expect(response.statusCode).toBe(400)
 
       const body = JSON.parse(response.body)
-      expect(body).toHaveProperty('error')
+      expect(body).toHaveProperty('code')
+      expect(body).toHaveProperty('message')
     })
 
     it('возвращает 400 при невалидном формате даты', async () => {
@@ -190,7 +197,8 @@ describe('GET /api/slots', () => {
       expect(response.statusCode).toBe(400)
 
       const body = JSON.parse(response.body)
-      expect(body).toHaveProperty('error')
+      expect(body).toHaveProperty('code')
+      expect(body).toHaveProperty('message')
     })
   })
 
@@ -298,7 +306,8 @@ describe('GET /api/slots', () => {
       expect(response.statusCode).toBe(400)
 
       const body = JSON.parse(response.body)
-      expect(body).toHaveProperty('error')
+      expect(body).toHaveProperty('code')
+      expect(body).toHaveProperty('message')
     })
   })
 })
