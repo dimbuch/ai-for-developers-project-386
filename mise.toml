@@ -33,15 +33,15 @@ cd ../frontend && npm run lint
 [tasks.typecheck]
 description = "Проверка типов TypeScript"
 run = """
-cd backend && npx tsc --noEmit
-cd ../frontend && npx tsc --noEmit
+cd backend && npx tsc --noEmit --strict
+cd ../frontend && npx tsc --noEmit --strict
 """
 
 [tasks.check]
 description = "Запуск всех проверок"
 run = """
-cd backend && npm run lint && npx tsc --noEmit && npm test
-cd ../frontend && npm run lint && npx tsc --noEmit && npm test
+cd backend && npm run lint && npx tsc --noEmit --strict && npm test
+cd ../frontend && npm run lint && npx tsc --noEmit --strict && npm test
 """
 
 [tasks.build]

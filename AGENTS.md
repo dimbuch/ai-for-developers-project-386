@@ -49,6 +49,16 @@ Conventional Commits: `feat:`, `fix:`, `docs:`, `style:`, `refactor:`, `test:`, 
 ### Проверки
 Перед коммитом: `mise run check` (линтеры должны проходить без ошибок). TypeScript strict mode обязателен.
 
+### Типизация (обязательно)
+
+Никогда не отключай типизацию и не подавляй ошибки типов:
+
+- **Запрещены** все TypeScript-директивы: `@ts-ignore`, `@ts-nocheck`, `@ts-expect-error` (и любые их варианты в комментариях).
+- **Запрещено** ослаблять типы: `any`, `as any`, `as unknown as X`, `!` (non-null assertion) без явной необходимости и комментария-обоснования.
+- **Strict mode** во всех tsconfig включён и не отключается.
+- ESLint-правило `@typescript-eslint/ban-ts-comment` настроено как `error` — директивы вызовут ошибку линтера.
+- Проверка типов (`npx tsc --noEmit`) запускается с флагом `--strict`, чтобы исключить регрессию.
+
 ### CI
 Не удалять и не переименовывать `.github/workflows/hexlet-check.yml` — это автоматические тесты Хекслета. Файл `check.yml` отвечает за обычные проверки.
 

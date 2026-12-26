@@ -28,6 +28,17 @@ export default [
       ...tsPlugin.configs.recommended.rules,
       '@typescript-eslint/no-unused-vars': 'warn',
       '@typescript-eslint/no-explicit-any': 'warn',
+      // Запрет всех TypeScript-директив: @ts-ignore, @ts-nocheck, @ts-expect-error
+      // Директивы запрещены полностью, даже с описанием причины.
+      '@typescript-eslint/ban-ts-comment': [
+        'error',
+        {
+          'ts-ignore': true,
+          'ts-nocheck': true,
+          'ts-expect-error': true,
+          'ts-check': true,
+        },
+      ],
     },
   },
 ];
