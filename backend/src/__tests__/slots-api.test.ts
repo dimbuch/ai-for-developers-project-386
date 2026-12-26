@@ -81,6 +81,50 @@ describe('GET /api/slots', () => {
       // Пока нет броней, слоты должны быть
       // Этот тест проверяет, что API не падает
     })
+
+    it('исключает Слоты, занятые бронями любого Типа встречи', async () => {
+      // Доменное правило (specification.md, раздел 1.3): занятость глобальная —
+      // Слоты, занятые бронями других Типов встречи, не возвращаются
+      const typeAResponse = await fastify.inject({
+        method: 'POST',
+        url: '/api/event-types',
+        payload: { name: 'Тип А', durationMinutes: 30 },
+      })
+      expect(typeAResponse.statusCode).toBe(201)
+      const typeA = JSON.parse(typeAResponse.body) as { id: string }
+
+      const typeBResponse = await fastify.inject({
+        method: 'POST',
+        url: '/api/event-types',
+        payload: { name: 'Тип Б', durationMinutes: 30 },
+      })
+      expect(typeBResponse.statusCode).toBe(201)
+      const typeB = JSON.parse(typeBResponse.body) as { id: string }
+
+      const tomorrow = new Date()
+      tomorrow.setDate(tomorrow.getDate() + 1)
+      const dateStr = tomorrow.toISOString().split('T')[0]
+
+      // Бронь Типа А на 10:00–10:30
+      const booking = await fastify.inject({
+        method: 'POST',
+        url: '/api/bookings',
+        payload: { eventTypeId: typeA.id, guestName: 'Иван Гость', startsAt: `${dateStr}T10:00:00.000Z` },
+      })
+      expect(booking.statusCode).toBe(201)
+
+      // Слоты Типа Б: 10:00 занят (пересечение с бронью Типа А), 10:30 свободен
+      const response = await fastify.inject({
+        method: 'GET',
+        url: `/api/slots?eventTypeId=${typeB.id}&date=${dateStr}`,
+      })
+
+      expect(response.statusCode).toBe(200)
+      const body = JSON.parse(response.body) as { start: string }[]
+      const starts = body.map(slot => slot.start)
+      expect(starts).not.toContain(`${dateStr}T10:00:00.000Z`)
+      expect(starts).toContain(`${dateStr}T10:30:00.000Z`)
+    })
   })
 
   describe('Ошибки валидации', () => {

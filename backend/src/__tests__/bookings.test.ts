@@ -245,4 +245,92 @@ describe('POST /api/bookings — создание Бронирования', () 
     const body = JSON.parse(conflict.body)
     expect(body.code).toBe('slot-conflict')
   })
+
+  it('возвращает 409 slot-conflict, если Слот занят бронью другого Типа встречи', async () => {
+    // Доменное правило (specification.md, раздел 1.3): интервалы броней не
+    // пересекаются даже для разных Типов встречи — занятость глобальная
+    const typeA = await createEventType('Тип А', 30)
+    const typeB = await createEventType('Тип Б', 30)
+
+    const first = await fastify.inject({
+      method: 'POST',
+      url: '/api/bookings',
+      payload: bookingPayload(typeA.id),
+    })
+    expect(first.statusCode).toBe(201)
+
+    const second = await fastify.inject({
+      method: 'POST',
+      url: '/api/bookings',
+      payload: bookingPayload(typeB.id, { guestName: 'Другой Гость' }),
+    })
+
+    expect(second.statusCode).toBe(409)
+    const body = JSON.parse(second.body)
+    expect(body.code).toBe('slot-conflict')
+    expect(body).toHaveProperty('message')
+  })
+
+  it('касание не считается пересечением: бронь Другого Типа сразу после занятого Слота успешна', async () => {
+    // specification.md, раздел 3.2: полуоткрытые интервалы [start, end),
+    // [10:00, 10:30) и [10:30, 11:00) не пересекаются
+    const typeA = await createEventType('Тип А', 30)
+    const typeB = await createEventType('Тип Б', 30)
+
+    const first = await fastify.inject({
+      method: 'POST',
+      url: '/api/bookings',
+      payload: bookingPayload(typeA.id),
+    })
+    expect(first.statusCode).toBe(201)
+
+    const second = await fastify.inject({
+      method: 'POST',
+      url: '/api/bookings',
+      payload: bookingPayload(typeB.id, { startsAt: slotStartISO(10, 30) }),
+    })
+
+    expect(second.statusCode).toBe(201)
+  })
+
+  it('Бронь + отмена одновременно: корректная обработка без двойной записи', async () => {
+    // Раздел 4.3 плана тестов: конкурентные «Бронь + отмена» должны обрабатываться корректно
+    const eventType = await createEventType('Конкурентный тип', 30)
+
+    const existing = await fastify.inject({
+      method: 'POST',
+      url: '/api/bookings',
+      payload: bookingPayload(eventType.id),
+    })
+    expect(existing.statusCode).toBe(201)
+    const existingToken = (JSON.parse(existing.body) as { cancelToken: string }).cancelToken
+
+    // Одновременно: новая Бронь на тот же Слот и отмена существующей
+    const [createRes, cancelRes] = await Promise.all([
+      fastify.inject({
+        method: 'POST',
+        url: '/api/bookings',
+        payload: bookingPayload(eventType.id, { guestName: 'Второй Гость' }),
+      }),
+      fastify.inject({
+        method: 'DELETE',
+        url: `/api/bookings/${existingToken}`,
+      }),
+    ])
+
+    // Отмена всегда успешна (204)
+    expect(cancelRes.statusCode).toBe(204)
+    // Создание: 201, если отмена обработана первой, или 409, если Слот ещё был занят —
+    // оба исхода корректны, главное — отсутствие двойной записи
+    expect([201, 409]).toContain(createRes.statusCode)
+
+    // Итоговое состояние согласовано: отменённая Бронь не видна Владельцу
+    const list = await fastify.inject({ method: 'GET', url: '/api/bookings' })
+    expect(list.statusCode).toBe(200)
+    const items = JSON.parse(list.body) as { guestName: string }[]
+    expect(items.map(b => b.guestName)).not.toContain('Иван Гость')
+    if (createRes.statusCode === 201) {
+      expect(items.map(b => b.guestName)).toContain('Второй Гость')
+    }
+  })
 })

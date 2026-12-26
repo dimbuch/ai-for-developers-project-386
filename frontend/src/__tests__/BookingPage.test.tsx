@@ -65,6 +65,23 @@ describe('BookingPage', () => {
     expect(emptyMessage).toBeInTheDocument()
   })
 
+  it('объясняет, почему день пуст: все Слоты заняты', async () => {
+    mockEventTypesList.mockResolvedValue({ data: [EVENT_TYPE], error: null } as never)
+    mockSlotsList.mockResolvedValue({ data: [], error: null } as never)
+
+    render(
+      <MemoryRouter initialEntries={['/booking']}>
+        <BookingPage />
+      </MemoryRouter>,
+    )
+
+    // Критерий готовности тикета #9: Гость понимает, почему день пуст
+    expect(await screen.findByText('На этот день нет свободных слотов')).toBeInTheDocument()
+    expect(
+      screen.getByText(/все интервалы этого дня уже забронированы/),
+    ).toBeInTheDocument()
+  })
+
   it('отображает Тип встречи и свободные Слоты', async () => {
     await renderPageWithSlots()
 

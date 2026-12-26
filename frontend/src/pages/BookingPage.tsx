@@ -6,7 +6,6 @@ import './BookingPage.css'
 interface CalendarDay {
   date: string
   label: string
-  isAvailable: boolean
 }
 
 function BookingPage() {
@@ -38,19 +37,18 @@ function BookingPage() {
   useEffect(() => {
     const days: CalendarDay[] = []
     const today = new Date()
-    
+
     for (let i = 0; i < 14; i++) {
       const date = new Date(today)
       date.setDate(date.getDate() + i)
       const dateStr = date.toISOString().split('T')[0]
-      
+
       days.push({
         date: dateStr,
         label: date.toLocaleDateString('ru-RU', { day: 'numeric', month: 'short' }),
-        isAvailable: true,
       })
     }
-    
+
     setCalendarDays(days)
     if (days.length > 0) {
       setSelectedDate(days[0].date)
@@ -83,7 +81,7 @@ function BookingPage() {
     const loadSlots = async () => {
       setLoading(true)
       setError('')
-      
+
       try {
         const response = await slotsList({
           query: {
@@ -91,7 +89,7 @@ function BookingPage() {
             date: selectedDate,
           },
         })
-        
+
         if (response.data) {
           setSlots(response.data)
         }
@@ -205,7 +203,7 @@ function BookingPage() {
   return (
     <main className="booking">
       <h1 className="booking-title">Страница записи</h1>
-      
+
       {error && <div className="booking-error">{error}</div>}
       {bookingError && <div className="booking-error" role="alert">{bookingError}</div>}
 
@@ -286,7 +284,9 @@ function BookingPage() {
             ) : slots.length === 0 ? (
               <div className="slots-empty">
                 <p>На этот день нет свободных слотов</p>
-                <p className="slots-empty-hint">Попробуйте выбрать другой день</p>
+                <p className="slots-empty-hint">
+                  Похоже, все интервалы этого дня уже забронированы — попробуйте выбрать другой день
+                </p>
               </div>
             ) : (
               <div className="slots-list">

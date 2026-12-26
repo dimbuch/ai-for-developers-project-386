@@ -20,6 +20,18 @@ const mockEventTypesRemove = vi.mocked(api.eventTypesRemove)
 const mockOwnerBookingsList = vi.mocked(api.ownerBookingsList)
 const mockOwnerBookingsCancel = vi.mocked(api.ownerBookingsCancel)
 
+/** Предстоящее Бронирование Владельца для тестов списка и отмены */
+const UPCOMING_BOOKING = {
+  id: 'b-1',
+  eventTypeId: 'et-1',
+  eventTypeName: 'Знакомство',
+  guestName: 'Иван Гость',
+  startsAt: '2026-12-27T10:00:00.000Z',
+  endsAt: '2026-12-27T10:30:00.000Z',
+  cancelled: false,
+  createdAt: '2026-12-26T12:00:00.000Z',
+}
+
 describe('AdminPage', () => {
   beforeEach(() => {
     vi.resetAllMocks()
@@ -172,18 +184,7 @@ describe('AdminPage', () => {
   it('отображает предстоящие Бронирования Владельца', async () => {
     mockEventTypesList.mockResolvedValue({ data: [], error: null } as never)
     mockOwnerBookingsList.mockResolvedValue({
-      data: [
-        {
-          id: 'b-1',
-          eventTypeId: 'et-1',
-          eventTypeName: 'Знакомство',
-          guestName: 'Иван Гость',
-          startsAt: '2026-12-27T10:00:00.000Z',
-          endsAt: '2026-12-27T10:30:00.000Z',
-          cancelled: false,
-          createdAt: '2026-12-26T12:00:00.000Z',
-        },
-      ],
+      data: [UPCOMING_BOOKING],
       error: null,
     } as never)
 
@@ -217,18 +218,7 @@ describe('AdminPage', () => {
       error: null,
     } as never)
     mockOwnerBookingsList.mockResolvedValue({
-      data: [
-        {
-          id: 'b-1',
-          eventTypeId: 'et-1',
-          eventTypeName: 'Знакомство',
-          guestName: 'Иван Гость',
-          startsAt: '2026-12-27T10:00:00.000Z',
-          endsAt: '2026-12-27T10:30:00.000Z',
-          cancelled: false,
-          createdAt: '2026-12-26T12:00:00.000Z',
-        },
-      ],
+      data: [UPCOMING_BOOKING],
       error: null,
     } as never)
 
@@ -256,18 +246,7 @@ describe('AdminPage', () => {
   it('показывает ошибку при сбое отмены Бронирования', async () => {
     mockEventTypesList.mockResolvedValue({ data: [], error: null } as never)
     mockOwnerBookingsList.mockResolvedValue({
-      data: [
-        {
-          id: 'b-1',
-          eventTypeId: 'et-1',
-          eventTypeName: 'Знакомство',
-          guestName: 'Иван Гость',
-          startsAt: '2026-12-27T10:00:00.000Z',
-          endsAt: '2026-12-27T10:30:00.000Z',
-          cancelled: false,
-          createdAt: '2026-12-26T12:00:00.000Z',
-        },
-      ],
+      data: [UPCOMING_BOOKING],
       error: null,
     } as never)
     mockOwnerBookingsCancel.mockResolvedValue({

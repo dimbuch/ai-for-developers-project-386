@@ -8,7 +8,7 @@ import {
   updateEventType,
   deleteEventType,
 } from './repositories/event-types.js'
-import { getBookingsByEventType, addBooking, getAllBookings, getBookingById, getBookingByCancelToken, updateBooking } from './repositories/bookings.js'
+import { getBookingsByEventType, getActiveBookings, addBooking, getAllBookings, getBookingById, getBookingByCancelToken, updateBooking } from './repositories/bookings.js'
 import { generateSlots } from './domain/slots.js'
 import { filterAvailableSlots } from './domain/filter-slots.js'
 import { isValidBookingWindow, isValidDuration, isValidGuestName, isValidUUID } from './domain/validation.js'
@@ -212,7 +212,9 @@ fastify.get<{ Querystring: { eventTypeId?: string; date?: string } }>('/api/slot
   const { start: workingStart, end: workingEnd } = workingHoursForUtcDay(parsedDate)
 
   const allSlots = generateSlots(workingStart, workingEnd, eventType.durationMinutes * 60 * 1000)
-  const availableSlots = filterAvailableSlots(allSlots, getBookingsByEventType(eventType.id))
+  // Занятость глобальная: Слоты, занятые бронями любого Типа встречи, не возвращаются
+  // (specification.md, раздел 1.3: интервалы броней не пересекаются даже для разных Типов)
+  const availableSlots = filterAvailableSlots(allSlots, getActiveBookings())
 
   // Ответ: массив { start, end } в ISO 8601 UTC
   return availableSlots.map(slot => ({
@@ -286,12 +288,15 @@ fastify.post<{ Body: BookingBody }>('/api/bookings', async (request, reply) => {
   }
 
   // Проверка занятости — синхронная (event loop Node.js): отменённые Бронирования
-  // не учитываются, гонка двух запросов разрешается последовательной обработкой
-  // Проверка занятости — синхронная (event loop Node.js): отменённые Бронирования
-  // не учитываются, гонка двух запросов разрешается последовательной обработкой
-  const availableSlots = filterAvailableSlots(allSlots, getBookingsByEventType(eventType.id))
-  const isAvailable = availableSlots.some(slot => slot.start.getTime() === startsTime)
-  if (!isAvailable) {
+  // не учитываются, гонка двух запросов разрешается последовательной обработкой.
+  // Занятость глобальная: интервалы броней не пересекаются даже для разных Типов
+  // встречи (specification.md, раздел 1.3). Полуоткрытые интервалы [start, end):
+  // касание не считается пересечением (раздел 3.2)
+  const endsTime = startsTime + eventType.durationMinutes * 60 * 1000
+  const isOccupied = getActiveBookings().some(
+    b => startsTime < b.endsAt.getTime() && b.startsAt.getTime() < endsTime,
+  )
+  if (isOccupied) {
     return reply.code(409).send({
       code: 'slot-conflict',
       message: 'Этот Слот только что заняли, выберите другой',

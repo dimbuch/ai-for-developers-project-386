@@ -10,6 +10,11 @@ export function getBookingsByEventType(eventTypeId: string): Booking[] {
   return Array.from(bookings.values()).filter(b => b.eventTypeId === eventTypeId && !b.cancelled)
 }
 
+/** Все не отменённые Бронирования — для глобальной проверки занятости (specification.md, раздел 1.3) */
+export function getActiveBookings(): Booking[] {
+  return Array.from(bookings.values()).filter(b => !b.cancelled)
+}
+
 export function addBooking(booking: Booking): void {
   bookings.set(booking.id, booking)
 }

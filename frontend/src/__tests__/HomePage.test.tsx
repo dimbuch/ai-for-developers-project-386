@@ -39,7 +39,7 @@ describe('HomePage', () => {
     fireEvent.click(screen.getByRole('link', { name: 'Записаться' }))
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Страница записи')
-    
+
     // Ждём пока загрузится страница записи и отобразится пустое состояние
     const emptyMessage = await screen.findByText('Пока нет доступных типов встреч')
     expect(emptyMessage).toBeInTheDocument()

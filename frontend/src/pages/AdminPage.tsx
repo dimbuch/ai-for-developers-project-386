@@ -1,9 +1,9 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { 
-  eventTypesList, 
-  eventTypesCreate, 
-  eventTypesUpdate, 
+import {
+  eventTypesList,
+  eventTypesCreate,
+  eventTypesUpdate,
   eventTypesRemove,
   ownerBookingsList,
   ownerBookingsCancel,
@@ -206,7 +206,7 @@ function AdminPage() {
         <>
           {/* Форма создания/редактирования */}
           {!isCreating && !editingId && (
-            <button 
+            <button
               className="admin-create-button"
               onClick={() => setIsCreating(true)}
             >
@@ -266,8 +266,8 @@ function AdminPage() {
                 <button type="submit" className="admin-form-submit">
                   {editingId ? 'Сохранить' : 'Создать'}
                 </button>
-                <button 
-                  type="button" 
+                <button
+                  type="button"
                   className="admin-form-cancel"
                   onClick={resetForm}
                 >
