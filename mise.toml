@@ -1,0 +1,52 @@
+[tools]
+node = "26"
+
+[tasks.setup]
+description = "Установка зависимостей"
+run = """
+cd backend && npm install
+cd ../frontend && npm install
+"""
+
+[tasks.dev-backend]
+description = "Запуск бекенда"
+run = "cd backend && npm run dev"
+
+[tasks.dev-frontend]
+description = "Запуск фронтенда"
+run = "cd frontend && npm run dev"
+
+[tasks.test]
+description = "Запуск тестов"
+run = """
+cd backend && npm test
+cd ../frontend && npm test
+"""
+
+[tasks.lint]
+description = "Запуск линтеров"
+run = """
+cd backend && npm run lint
+cd ../frontend && npm run lint
+"""
+
+[tasks.typecheck]
+description = "Проверка типов TypeScript"
+run = """
+cd backend && npx tsc --noEmit
+cd ../frontend && npx tsc --noEmit
+"""
+
+[tasks.check]
+description = "Запуск всех проверок"
+run = """
+cd backend && npm run lint && npx tsc --noEmit && npm test
+cd ../frontend && npm run lint && npx tsc --noEmit && npm test
+"""
+
+[tasks.build]
+description = "Сборка проекта"
+run = """
+cd backend && npm run build
+cd ../frontend && npm run build
+"""

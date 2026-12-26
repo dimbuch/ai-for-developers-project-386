@@ -10,15 +10,41 @@
 
 ## Стек
 
-- Разное
+- **Бекенд**: Fastify + TypeScript
+- **Фронтенд**: Vite + React + TypeScript
+- **Тесты**: Vitest
+- **Линтеры**: ESLint + Prettier
+- **Менеджер задач**: mise
 
 ## Установка
-
-<!-- Опишите установку: клонирование, зависимости, переменные окружения -->
 
 ```bash
 git clone https://github.com/dimbuch/ai-for-developers-project-386.git
 cd ai-for-developers-project-386
+mise run setup
+```
+
+## Запуск
+
+### Бекенд
+
+```bash
+mise run dev-backend
+# Сервер запустится на http://localhost:3000
+```
+
+### Фронтенд
+
+```bash
+mise run dev-frontend
+# Приложение откроется на http://localhost:5173
+```
+
+## Проверки
+
+```bash
+# Все проверки разом (линтеры + типы + тесты)
+mise run check
 ```
 
 ## Использование
