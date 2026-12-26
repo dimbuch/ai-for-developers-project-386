@@ -47,6 +47,95 @@ mise run dev-frontend
 mise run check
 ```
 
+## Деплой
+
+### Публичное приложение
+
+Приложение задеплоено на Render: **https://ai-for-developers-project-386-0253.onrender.com**
+
+- Публичная страница бронирования: `/`
+- Админка владельца: `/admin`
+- API: `/api/*`
+
+### Хранилище данных
+
+**Важно**: приложение использует in-memory хранилище (без БД). При перезапуске контейнера или «пробуждении» бесплатного инстанса Render все данные сбрасываются к начальному состоянию:
+
+- Типы встреч исчезают
+- Записи гостей пропадают
+- Сервер стартует с пустым списком типов встреч
+
+Для постоянного хранения нужно подключить внешнюю БД (например, Render PostgreSQL).
+
+### Деплой через Render MCP
+
+В проекте настроен MCP (Model Context Protocol) для управления деплоем через Render.
+
+#### Переменные окружения
+
+Для работы MCP нужен API-ключ Render:
+
+```bash
+export RENDER_API_KEY=rnd_your_api_key_here
+```
+
+Получить ключ можно в [Render Dashboard → Account Settings → API Keys](https://dashboard.render.com/account/api-keys).
+
+#### Конфигурация opencode.json
+
+Файл `opencode.json` в корне проекта содержит настройки MCP-сервера Render:
+
+```json
+{
+  "mcpServers": {
+    "render": {
+      "type": "remote",
+      "url": "https://mcp.render.com/mcp",
+      "enabled": true,
+      "oauth": false,
+      "headers": {
+        "Authorization": "Bearer {file:C:/Users/dimbu/.config/opencode/RenderAPIKey.txt}"
+      }
+    }
+  }
+}
+```
+
+MCP использует удалённый сервер Render с Bearer-токеном из файла. Путь к файлу с ключом можно настроить под себя.
+
+#### Деплой
+
+После настройки MCP-сервера можно деплоить через OpenCode:
+
+1. Убедитесь, что установлен `RENDER_API_KEY`:
+   ```bash
+   echo $RENDER_API_KEY
+   ```
+
+2. Запустите OpenCode в корне проекта:
+   ```bash
+   opencode
+   ```
+
+3. Попросите агента задеплоить приложение:
+   ```
+   Задеплой проект на Render
+   ```
+
+Агент использует MCP-инструменты Render для создания веб-сервиса, настройки Docker-окружения и запуска деплоя.
+
+#### Ручной деплой
+
+Альтернатива — деплой через Render Dashboard:
+
+1. Подключите репозиторий к Render
+2. Выберите окружение: **Docker**
+3. Установите переменную окружения `PORT=10000`
+4. Настройте health check: `/health`
+5. Деплойте
+
+Dockerfile находится в корне репозитория и собирает backend + frontend в одном контейнере.
+
 ## Использование
 
 <!-- Добавьте примеры запуска и запись asciinema — именно это смотрит работодатель -->
