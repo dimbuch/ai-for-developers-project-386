@@ -202,15 +202,15 @@ fastify.get<{ Querystring: { eventTypeId?: string; date?: string } }>('/api/slot
   }
 
   // Проверка что дата в диапазоне окна записи (без учёта времени)
-  const todayStart = new Date()
-  todayStart.setHours(0, 0, 0, 0)
+  // Используем UTC-компоненты для корректной работы в любых TZ
+  const now = new Date()
+  const todayStart = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()))
   
   const windowEnd = new Date(todayStart)
-  windowEnd.setDate(windowEnd.getDate() + BOOKING_WINDOW_DAYS - 1)
-  windowEnd.setHours(23, 59, 59, 999)
+  windowEnd.setUTCDate(windowEnd.getUTCDate() + BOOKING_WINDOW_DAYS - 1)
+  windowEnd.setUTCHours(23, 59, 59, 999)
   
-  const dateStart = new Date(parsedDate)
-  dateStart.setHours(0, 0, 0, 0)
+  const dateStart = new Date(Date.UTC(parsedDate.getUTCFullYear(), parsedDate.getUTCMonth(), parsedDate.getUTCDate()))
   
   if (dateStart < todayStart || dateStart > windowEnd) {
     return reply.code(400).send({
@@ -228,7 +228,6 @@ fastify.get<{ Querystring: { eventTypeId?: string; date?: string } }>('/api/slot
   const availableSlots = filterAvailableSlots(allSlots, getActiveBookings())
 
   // Для сегодняшнего дня фильтруем слоты: возвращаем только будущие (start >= сейчас)
-  const now = new Date()
   const isToday = dateStart.getTime() === todayStart.getTime()
   
   const futureSlots = isToday
