@@ -1,13 +1,12 @@
 {
-  "plugins": ["npm"],
   "packages": {
     "backend": {
-      "releaseType": "npm",
-      "changelogPath": "backend/CHANGELOG.md"
+      "release-type": "node",
+      "changelog-path": "backend/CHANGELOG.md"
     },
     "frontend": {
-      "releaseType": "npm",
-      "changelogPath": "frontend/CHANGELOG.md"
+      "release-type": "node",
+      "changelog-path": "frontend/CHANGELOG.md"
     }
   },
   "changelogSections": [
