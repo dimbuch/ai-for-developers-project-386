@@ -78,7 +78,7 @@ describe('BookingPage', () => {
     // Критерий готовности тикета #9: Гость понимает, почему день пуст
     expect(await screen.findByText('На этот день нет свободных слотов')).toBeInTheDocument()
     expect(
-      screen.getByText(/все интервалы этого дня уже забронированы/),
+      await screen.findByText(/все интервалы этого дня уже забронированы/),
     ).toBeInTheDocument()
   })
 
