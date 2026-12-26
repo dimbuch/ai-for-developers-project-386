@@ -1,5 +1,6 @@
 import Fastify from 'fastify'
 import cors from '@fastify/cors'
+import { randomUUID } from 'node:crypto'
 import {
   getAllEventTypes,
   getEventTypeById,
@@ -7,12 +8,12 @@ import {
   updateEventType,
   deleteEventType,
 } from './repositories/event-types.js'
-import { getBookingsByEventType } from './repositories/bookings.js'
+import { getBookingsByEventType, addBooking } from './repositories/bookings.js'
 import { generateSlots } from './domain/slots.js'
 import { filterAvailableSlots } from './domain/filter-slots.js'
-import { isValidBookingWindow, isValidDuration } from './domain/validation.js'
+import { isValidBookingWindow, isValidDuration, isValidGuestName } from './domain/validation.js'
 import { DEFAULT_WORKING_HOURS, BOOKING_WINDOW_DAYS } from './domain/types.js'
-import type { DurationMinutes } from './domain/types.js'
+import type { Booking, DurationMinutes } from './domain/types.js'
 
 const fastify = Fastify({
   logger: true
@@ -56,6 +57,41 @@ function validateEventTypeInput(body: EventTypeBody): ValidatedEventTypeInput | 
     description: trimmedDescription !== '' ? trimmedDescription : undefined,
     durationMinutes,
   }
+}
+
+/**
+ * Рабочие часы (09:00–18:00 UTC) для UTC-дня заданной даты.
+ * Дата приходит как plainDate (YYYY-MM-DD) или ISO-дата и парсится в полночь UTC —
+ * берём UTC-компоненты этого дня, чтобы избежать TZ-сдвига.
+ */
+function workingHoursForUtcDay(date: Date): { start: Date; end: Date } {
+  const year = date.getUTCFullYear()
+  const month = date.getUTCMonth()
+  const day = date.getUTCDate()
+
+  return {
+    start: new Date(Date.UTC(
+      year,
+      month,
+      day,
+      DEFAULT_WORKING_HOURS.start.getUTCHours(),
+      DEFAULT_WORKING_HOURS.start.getUTCMinutes(),
+    )),
+    end: new Date(Date.UTC(
+      year,
+      month,
+      day,
+      DEFAULT_WORKING_HOURS.end.getUTCHours(),
+      DEFAULT_WORKING_HOURS.end.getUTCMinutes(),
+    )),
+  }
+}
+
+/** Тело запроса создания Бронирования: поля unknown — валидируются в рантайме */
+type BookingBody = {
+  eventTypeId?: unknown
+  guestName?: unknown
+  startsAt?: unknown
 }
 
 // Health-check эндпоинт
@@ -172,22 +208,8 @@ fastify.get<{ Querystring: { eventTypeId?: string; date?: string } }>('/api/slot
     })
   }
 
-  // Дата приходит как plainDate (YYYY-MM-DD) и парсится в полночь UTC —
-  // рабочие часы отстраиваем по UTC-компонентам этого дня
-  const workingStart = new Date(Date.UTC(
-    parsedDate.getUTCFullYear(),
-    parsedDate.getUTCMonth(),
-    parsedDate.getUTCDate(),
-    DEFAULT_WORKING_HOURS.start.getUTCHours(),
-    DEFAULT_WORKING_HOURS.start.getUTCMinutes(),
-  ))
-  const workingEnd = new Date(Date.UTC(
-    parsedDate.getUTCFullYear(),
-    parsedDate.getUTCMonth(),
-    parsedDate.getUTCDate(),
-    DEFAULT_WORKING_HOURS.end.getUTCHours(),
-    DEFAULT_WORKING_HOURS.end.getUTCMinutes(),
-  ))
+  // Рабочие часы отстраиваем по UTC-компонентам дня запрошенной даты
+  const { start: workingStart, end: workingEnd } = workingHoursForUtcDay(parsedDate)
 
   const allSlots = generateSlots(workingStart, workingEnd, eventType.durationMinutes * 60 * 1000)
   const availableSlots = filterAvailableSlots(allSlots, getBookingsByEventType(eventType.id))
@@ -197,6 +219,109 @@ fastify.get<{ Querystring: { eventTypeId?: string; date?: string } }>('/api/slot
     start: slot.start.toISOString(),
     end: slot.end.toISOString(),
   }))
+})
+
+// ─── Бронирования ─────────────────────────────────────────────────────────────
+
+// POST /api/bookings — создание Бронирования Гостем, 201 + Токен отмены
+fastify.post<{ Body: BookingBody }>('/api/bookings', async (request, reply) => {
+  const { eventTypeId, guestName, startsAt } = request.body ?? {}
+
+  if (typeof eventTypeId !== 'string' || eventTypeId.trim() === '') {
+    return reply.code(400).send({
+      code: 'validation-error',
+      message: 'Поле eventTypeId обязательно',
+    })
+  }
+
+  const eventType = getEventTypeById(eventTypeId)
+  if (!eventType) {
+    return reply.code(404).send({
+      code: 'not-found',
+      message: 'Тип встречи не найден',
+    })
+  }
+
+  if (!isValidGuestName(guestName)) {
+    return reply.code(400).send({
+      code: 'validation-error',
+      message: 'Имя гостя должно быть строкой от 1 до 100 символов',
+    })
+  }
+
+  if (typeof startsAt !== 'string' || startsAt.trim() === '') {
+    return reply.code(400).send({
+      code: 'validation-error',
+      message: 'Поле startsAt обязательно (ISO 8601, UTC)',
+    })
+  }
+
+  const startsDate = new Date(startsAt)
+  if (Number.isNaN(startsDate.getTime())) {
+    return reply.code(400).send({
+      code: 'validation-error',
+      message: 'Невалидный формат даты startsAt',
+    })
+  }
+
+  if (!isValidBookingWindow(startsDate, BOOKING_WINDOW_DAYS)) {
+    return reply.code(400).send({
+      code: 'validation-error',
+      message: 'Дата вне Окна записи (доступно сегодня и следующие 13 дней)',
+    })
+  }
+
+  // Сетка Слотов дня: рабочие часы и шаг = длительность Типа встречи
+  const { start: workingStart, end: workingEnd } = workingHoursForUtcDay(startsDate)
+  const allSlots = generateSlots(workingStart, workingEnd, eventType.durationMinutes * 60 * 1000)
+  const startsTime = startsDate.getTime()
+
+  // startsAt должен совпадать с одним из Слотов (рабочие часы + сетка длительности)
+  const isGridSlot = allSlots.some(slot => slot.start.getTime() === startsTime)
+  if (!isGridSlot) {
+    return reply.code(400).send({
+      code: 'validation-error',
+      message: 'startsAt должен совпадать с одним из Слотов: рабочие часы 09:00–18:00 UTC и шаг, равный длительности встречи',
+    })
+  }
+
+  // Проверка занятости — синхронная (event loop Node.js): отменённые Бронирования
+  // не учитываются, гонка двух запросов разрешается последовательной обработкой
+  // Проверка занятости — синхронная (event loop Node.js): отменённые Бронирования
+  // не учитываются, гонка двух запросов разрешается последовательной обработкой
+  const availableSlots = filterAvailableSlots(allSlots, getBookingsByEventType(eventType.id))
+  const isAvailable = availableSlots.some(slot => slot.start.getTime() === startsTime)
+  if (!isAvailable) {
+    return reply.code(409).send({
+      code: 'slot-conflict',
+      message: 'Этот Слот только что заняли, выберите другой',
+    })
+  }
+
+  const booking: Booking = {
+    id: randomUUID(),
+    eventTypeId: eventType.id,
+    guestName: guestName.trim(),
+    startsAt: startsDate,
+    endsAt: new Date(startsTime + eventType.durationMinutes * 60 * 1000),
+    cancelToken: randomUUID(),
+    cancelled: false,
+    createdAt: new Date(),
+  }
+  addBooking(booking)
+
+  // Токен отмены возвращается только при создании
+  return reply.code(201).send({
+    id: booking.id,
+    eventTypeId: booking.eventTypeId,
+    eventTypeName: eventType.name,
+    guestName: booking.guestName,
+    startsAt: booking.startsAt.toISOString(),
+    endsAt: booking.endsAt.toISOString(),
+    cancelToken: booking.cancelToken,
+    cancelled: booking.cancelled,
+    createdAt: booking.createdAt.toISOString(),
+  })
 })
 
 // Запуск сервера только при прямом запуске файла (не при импорте в тестах).

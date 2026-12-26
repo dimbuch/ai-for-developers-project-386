@@ -1,6 +1,6 @@
-import { useState, useEffect } from 'react'
-import { slotsList, eventTypesList } from '../api/sdk.gen'
-import type { EventType, Slot } from '../api/types.gen'
+import { useState, useEffect, type FormEvent } from 'react'
+import { slotsList, eventTypesList, bookingsCreate } from '../api/sdk.gen'
+import type { Booking, EventType, Slot } from '../api/types.gen'
 import './BookingPage.css'
 
 interface CalendarDay {
@@ -17,6 +17,16 @@ function BookingPage() {
   const [calendarDays, setCalendarDays] = useState<CalendarDay[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string>('')
+
+  // Выбор Слота и форма Гостя
+  const [selectedSlot, setSelectedSlot] = useState<Slot | null>(null)
+  const [guestName, setGuestName] = useState<string>('')
+  const [nameError, setNameError] = useState<string>('')
+  const [bookingError, setBookingError] = useState<string>('')
+  const [submitting, setSubmitting] = useState(false)
+
+  // Экран успеха: созданная Бронь с Токеном отмены
+  const [createdBooking, setCreatedBooking] = useState<Booking | null>(null)
 
   // Генерация календаря на 14 дней
   useEffect(() => {
@@ -95,16 +105,95 @@ function BookingPage() {
     return date.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })
   }
 
+  // Выбор Слота: сброс предыдущего выбора и ошибок
+  const handleSelectSlot = (slot: Slot) => {
+    setSelectedSlot(slot)
+    setNameError('')
+    setBookingError('')
+    setCreatedBooking(null)
+  }
+
+  // Сброс после успеха: форма нового бронирования
+  const handleBookAnother = () => {
+    setCreatedBooking(null)
+    setSelectedSlot(null)
+    setGuestName('')
+    setNameError('')
+    setBookingError('')
+  }
+
+  // Создание Бронирования: клиентская валидация имени (1–100 символов)
+  const handleBooking = async (e: FormEvent) => {
+    e.preventDefault()
+
+    const trimmedName = guestName.trim()
+    if (trimmedName.length < 1 || trimmedName.length > 100) {
+      setNameError('Имя должно быть от 1 до 100 символов')
+      return
+    }
+
+    if (!selectedEventType || !selectedSlot) return
+
+    setNameError('')
+    setBookingError('')
+    setSubmitting(true)
+
+    try {
+      const response = await bookingsCreate({
+        body: {
+          eventTypeId: selectedEventType.id,
+          guestName: trimmedName,
+          startsAt: selectedSlot.start,
+        },
+      })
+
+      if (response.data) {
+        // Успех: показываем Токен отмены (возвращается только при создании)
+        setCreatedBooking(response.data)
+        setSelectedSlot(null)
+        setGuestName('')
+      } else if (response.error?.code === 'slot-conflict') {
+        // Слот только что заняли: просим выбрать другой
+        setBookingError('Этот слот только что заняли. Пожалуйста, выберите другой слот.')
+        setSelectedSlot(null)
+      } else {
+        setBookingError('Не удалось создать бронирование. Попробуйте ещё раз.')
+      }
+    } catch {
+      setBookingError('Не удалось создать бронирование. Попробуйте ещё раз.')
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
   return (
     <main className="booking">
       <h1 className="booking-title">Страница записи</h1>
       
       {error && <div className="booking-error">{error}</div>}
+      {bookingError && <div className="booking-error" role="alert">{bookingError}</div>}
 
       {eventTypes.length === 0 ? (
         <div className="booking-empty">
           <p>Пока нет доступных типов встреч</p>
           <p className="booking-empty-hint">Владелец ещё не создал ни одного типа встречи</p>
+        </div>
+      ) : createdBooking ? (
+        /* Экран успеха: Бронирование создано, показываем Токен отмены */
+        <div className="booking-success">
+          <h2 className="booking-success-title">Вы записаны!</h2>
+          <p className="booking-success-event">
+            {createdBooking.eventTypeName} — {formatSlotTime(createdBooking.startsAt)}–{formatSlotTime(createdBooking.endsAt)}
+          </p>
+          <div className="booking-success-token">
+            <p className="booking-success-token-label">Токен отмены (сохраните его, он нужен для отмены записи):</p>
+            <code className="booking-success-token-value" data-testid="cancel-token">
+              {createdBooking.cancelToken}
+            </code>
+          </div>
+          <button className="booking-success-again" onClick={handleBookAnother}>
+            Записаться ещё
+          </button>
         </div>
       ) : (
         <div className="booking-content">
@@ -116,7 +205,11 @@ function BookingPage() {
                 <button
                   key={eventType.id}
                   className={`event-type-card ${selectedEventType?.id === eventType.id ? 'selected' : ''}`}
-                  onClick={() => setSelectedEventType(eventType)}
+                  onClick={() => {
+                    setSelectedEventType(eventType)
+                    setSelectedSlot(null)
+                    setBookingError('')
+                  }}
                 >
                   <div className="event-type-name">{eventType.name}</div>
                   {eventType.description && (
@@ -136,7 +229,11 @@ function BookingPage() {
                 <button
                   key={day.date}
                   className={`calendar-day ${selectedDate === day.date ? 'selected' : ''}`}
-                  onClick={() => setSelectedDate(day.date)}
+                  onClick={() => {
+                    setSelectedDate(day.date)
+                    setSelectedSlot(null)
+                    setBookingError('')
+                  }}
                 >
                   {day.label}
                 </button>
@@ -159,8 +256,8 @@ function BookingPage() {
                 {slots.map((slot) => (
                   <button
                     key={slot.start}
-                    className="slot-button"
-                    disabled
+                    className={`slot-button ${selectedSlot?.start === slot.start ? 'selected' : ''}`}
+                    onClick={() => handleSelectSlot(slot)}
                   >
                     {formatSlotTime(slot.start)} — {formatSlotTime(slot.end)}
                   </button>
@@ -168,6 +265,48 @@ function BookingPage() {
               </div>
             )}
           </section>
+
+          {/* Форма Гостя: появляется после выбора Слота */}
+          {selectedSlot && (
+            <section className="booking-section">
+              <h2 className="booking-section-title">
+                Запись: {formatSlotTime(selectedSlot.start)} — {formatSlotTime(selectedSlot.end)}
+              </h2>
+
+              <form className="booking-form" onSubmit={handleBooking}>
+                <div className="booking-form-field">
+                  <label htmlFor="guest-name">Ваше имя *</label>
+                  <input
+                    id="guest-name"
+                    type="text"
+                    value={guestName}
+                    onChange={(e) => setGuestName(e.target.value)}
+                    placeholder="Иван Гость"
+                    maxLength={100}
+                    required
+                  />
+                  {nameError && <p className="booking-form-error" role="alert">{nameError}</p>}
+                </div>
+
+                <div className="booking-form-actions">
+                  <button
+                    className="booking-form-submit"
+                    type="submit"
+                    disabled={submitting}
+                  >
+                    {submitting ? 'Запись...' : 'Записаться'}
+                  </button>
+                  <button
+                    className="booking-form-cancel"
+                    type="button"
+                    onClick={() => setSelectedSlot(null)}
+                  >
+                    Отмена
+                  </button>
+                </div>
+              </form>
+            </section>
+          )}
         </div>
       )}
     </main>

@@ -1,10 +1,56 @@
-import { describe, it, expect } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { render, screen, waitFor, fireEvent } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import BookingPage from '../pages/BookingPage'
+import * as sdk from '../api/sdk.gen'
+
+vi.mock('../api/sdk.gen', () => ({
+  eventTypesList: vi.fn(),
+  slotsList: vi.fn(),
+  bookingsCreate: vi.fn(),
+}))
+
+const mockEventTypesList = vi.mocked(sdk.eventTypesList)
+const mockSlotsList = vi.mocked(sdk.slotsList)
+const mockBookingsCreate = vi.mocked(sdk.bookingsCreate)
+
+const EVENT_TYPE = { id: 'et-1', name: 'Знакомство', durationMinutes: 30 }
+const SLOT_1 = { start: '2026-12-27T10:00:00.000Z', end: '2026-12-27T10:30:00.000Z' }
+const SLOT_2 = { start: '2026-12-27T11:00:00.000Z', end: '2026-12-27T11:30:00.000Z' }
+
+/** Загружает страницу с одним Типом встречи и двумя Слотами */
+async function renderPageWithSlots() {
+  mockEventTypesList.mockResolvedValue({ data: [EVENT_TYPE], error: null } as never)
+  mockSlotsList.mockResolvedValue({ data: [SLOT_1, SLOT_2], error: null } as never)
+
+  const result = render(
+    <MemoryRouter initialEntries={['/booking']}>
+      <BookingPage />
+    </MemoryRouter>,
+  )
+
+  // Ждём появления кнопок Слотов (текст содержит разделитель «—»)
+  await screen.findAllByRole('button', { name: /—/ })
+  return result
+}
+
+/** Отправляет форму бронирования (форма гарантированно есть после выбора Слота) */
+function submitBookingForm() {
+  const form = screen.getByLabelText('Ваше имя *').closest('form')
+  if (form === null) {
+    throw new Error('Форма записи не найдена')
+  }
+  fireEvent.submit(form)
+}
 
 describe('BookingPage', () => {
+  beforeEach(() => {
+    vi.resetAllMocks()
+  })
+
   it('рендерит заголовок и пустое состояние когда нет типов встреч', async () => {
+    mockEventTypesList.mockResolvedValue({ data: [], error: null } as never)
+
     render(
       <MemoryRouter initialEntries={['/booking']}>
         <BookingPage />
@@ -12,10 +58,97 @@ describe('BookingPage', () => {
     )
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Страница записи')
-    
-    // Ждём пока загрузятся данные и отобразится пустое состояние
+
     const emptyMessage = await screen.findByText('Пока нет доступных типов встреч')
     expect(emptyMessage).toBeInTheDocument()
   })
-})
 
+  it('отображает Тип встречи и свободные Слоты', async () => {
+    await renderPageWithSlots()
+
+    expect(screen.getByText('Знакомство')).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: /—/ })).toHaveLength(2)
+  })
+
+  it('показывает форму Гостя после выбора Слота', async () => {
+    await renderPageWithSlots()
+
+    const [firstSlot] = screen.getAllByRole('button', { name: /—/ })
+    fireEvent.click(firstSlot)
+
+    expect(screen.getByLabelText('Ваше имя *')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Записаться' })).toBeInTheDocument()
+  })
+
+  it('валидирует имя Гостя на клиенте и не отправляет запрос при пустом имени', async () => {
+    await renderPageWithSlots()
+
+    const [firstSlot] = screen.getAllByRole('button', { name: /—/ })
+    fireEvent.click(firstSlot)
+
+    submitBookingForm()
+
+    expect(
+      screen.getByText('Имя должно быть от 1 до 100 символов'),
+    ).toBeInTheDocument()
+    expect(mockBookingsCreate).not.toHaveBeenCalled()
+  })
+
+  it('создаёт Бронирование и показывает Токен отмены', async () => {
+    await renderPageWithSlots()
+    mockBookingsCreate.mockResolvedValue({
+      data: {
+        id: 'b-1',
+        eventTypeId: EVENT_TYPE.id,
+        eventTypeName: EVENT_TYPE.name,
+        guestName: 'Иван Гость',
+        startsAt: SLOT_1.start,
+        endsAt: SLOT_1.end,
+        cancelToken: 'token-abc-123',
+        cancelled: false,
+        createdAt: '2026-12-26T12:00:00.000Z',
+      },
+      error: null,
+    } as never)
+
+    const [firstSlot] = screen.getAllByRole('button', { name: /—/ })
+    fireEvent.click(firstSlot)
+
+    fireEvent.change(screen.getByLabelText('Ваше имя *'), { target: { value: 'Иван Гость' } })
+
+    submitBookingForm()
+
+    await waitFor(() => {
+      expect(mockBookingsCreate).toHaveBeenCalledWith({
+        body: {
+          eventTypeId: EVENT_TYPE.id,
+          guestName: 'Иван Гость',
+          startsAt: SLOT_1.start,
+        },
+      })
+    })
+
+    // Экран успеха с Токеном отмены
+    expect(await screen.findByText('Вы записаны!')).toBeInTheDocument()
+    expect(screen.getByTestId('cancel-token')).toHaveTextContent('token-abc-123')
+  })
+
+  it('показывает понятное сообщение при конфликте 409 (Слот заняли)', async () => {
+    await renderPageWithSlots()
+    mockBookingsCreate.mockResolvedValue({
+      data: null,
+      error: { code: 'slot-conflict', message: 'Этот Слот только что заняли' },
+    } as never)
+
+    const [firstSlot] = screen.getAllByRole('button', { name: /—/ })
+    fireEvent.click(firstSlot)
+
+    fireEvent.change(screen.getByLabelText('Ваше имя *'), { target: { value: 'Иван Гость' } })
+
+    submitBookingForm()
+
+    expect(
+      await screen.findByText('Этот слот только что заняли. Пожалуйста, выберите другой слот.'),
+    ).toBeInTheDocument()
+  })
+})
