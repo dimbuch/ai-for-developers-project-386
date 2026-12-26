@@ -1,5 +1,4 @@
 import { useState, useEffect } from 'react'
-import './App.css'
 
 function App() {
   const [health, setHealth] = useState<{ status: string; timestamp: string } | null>(null)
