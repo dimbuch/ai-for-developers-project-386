@@ -51,3 +51,17 @@ Conventional Commits: `feat:`, `fix:`, `docs:`, `style:`, `refactor:`, `test:`, 
 
 ### CI
 Не удалять и не переименовывать `.github/workflows/hexlet-check.yml` — это автоматические тесты Хекслета. Файл `check.yml` отвечает за обычные проверки.
+
+## Agent skills
+
+### Issue tracker
+
+Issues tracked in GitHub Issues (`dimbuch/ai-for-developers-project-386`). See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+Default triage labels: needs-triage, needs-info, ready-for-agent, ready-for-human, wontfix. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context layout: `GLOSSARY.md` at repo root + `docs/adr/` for architectural decisions. See `docs/agents/domain.md`.
