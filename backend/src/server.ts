@@ -201,7 +201,18 @@ fastify.get<{ Querystring: { eventTypeId?: string; date?: string } }>('/api/slot
     })
   }
 
-  if (!isValidBookingWindow(parsedDate, BOOKING_WINDOW_DAYS)) {
+  // Проверка что дата в диапазоне окна записи (без учёта времени)
+  const todayStart = new Date()
+  todayStart.setHours(0, 0, 0, 0)
+  
+  const windowEnd = new Date(todayStart)
+  windowEnd.setDate(windowEnd.getDate() + BOOKING_WINDOW_DAYS - 1)
+  windowEnd.setHours(23, 59, 59, 999)
+  
+  const dateStart = new Date(parsedDate)
+  dateStart.setHours(0, 0, 0, 0)
+  
+  if (dateStart < todayStart || dateStart > windowEnd) {
     return reply.code(400).send({
       code: 'validation-error',
       message: 'Дата вне Окна записи (доступно сегодня и следующие 13 дней)',
@@ -216,8 +227,16 @@ fastify.get<{ Querystring: { eventTypeId?: string; date?: string } }>('/api/slot
   // (specification.md, раздел 1.3: интервалы броней не пересекаются даже для разных Типов)
   const availableSlots = filterAvailableSlots(allSlots, getActiveBookings())
 
+  // Для сегодняшнего дня фильтруем слоты: возвращаем только будущие (start >= сейчас)
+  const now = new Date()
+  const isToday = dateStart.getTime() === todayStart.getTime()
+  
+  const futureSlots = isToday
+    ? availableSlots.filter(slot => slot.start >= now)
+    : availableSlots
+
   // Ответ: массив { start, end } в ISO 8601 UTC
-  return availableSlots.map(slot => ({
+  return futureSlots.map(slot => ({
     start: slot.start.toISOString(),
     end: slot.end.toISOString(),
   }))
