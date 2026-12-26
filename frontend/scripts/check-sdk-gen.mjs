@@ -37,7 +37,9 @@ try {
     { cwd: frontendDir, stdio: 'pipe' },
   );
 
-  // Собираем все .ts файлы из обеих папок и сравниваем содержимое
+  // Собираем все .ts файлы из обеих папок и сравниваем содержимое.
+  // Сравнение по строкам: на Windows рабочая копия может содержать CRLF,
+  // а свежая генерация — LF, это не дрейф контракта.
   const collectTs = (dir) => {
     const result = new Map();
     const walk = (current) => {
@@ -54,6 +56,8 @@ try {
     return result;
   };
 
+  const normalizeEol = (content) => content.replace(/\r\n/g, '\n');
+
   const committed = collectTs(committedApiDir);
   const fresh = collectTs(tempDir);
 
@@ -67,7 +71,7 @@ try {
       diffs.push(`НОВЫЙ файл в генерации: ${key}`);
     } else if (b === undefined) {
       diffs.push(`УДАЛЁН в генерации: ${key}`);
-    } else if (a !== b) {
+    } else if (normalizeEol(a) !== normalizeEol(b)) {
       diffs.push(`РАЗЛИЧИЕ: ${key}`);
     }
   }
