@@ -173,13 +173,14 @@ describe('POST /api/bookings — создание Бронирования', () 
     expect(body.code).toBe('validation-error')
   })
 
-  it('возвращает 400, если startsAt вне рабочих часов (08:00 UTC)', async () => {
+  it('возвращает 400, если startsAt вне рабочих часов (05:00 UTC = 08:00 Москва)', async () => {
     const eventType = await createEventType()
 
+    // 05:00 UTC = 08:00 локального времени (Москва UTC+3) — вне рабочих часов (09:00-18:00)
     const response = await fastify.inject({
       method: 'POST',
       url: '/api/bookings',
-      payload: bookingPayload(eventType.id, { startsAt: slotStartISO(8) }),
+      payload: bookingPayload(eventType.id, { startsAt: slotStartISO(5) }),
     })
 
     expect(response.statusCode).toBe(400)

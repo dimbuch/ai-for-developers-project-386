@@ -42,11 +42,11 @@ export interface BookingWindow {
 /** Константы домена */
 export const OWNER_ID = 'owner-001'
 
-/** Часы работы по умолчанию: 09:00-18:00 UTC */
+/** Часы работы по умолчанию: 09:00-18:00 в TZ сервера */
 export const DEFAULT_WORKING_HOURS: WorkingHours = {
-  start: new Date('2024-01-01T09:00:00Z'),
-  end: new Date('2024-01-01T18:00:00Z'),
-  timezone: 'UTC'
+  start: new Date('2024-01-01T09:00:00'),
+  end: new Date('2024-01-01T18:00:00'),
+  timezone: Intl.DateTimeFormat().resolvedOptions().timeZone
 }
 
 /** Окно записи: 14 дней (сегодня + 13 следующих дней) */

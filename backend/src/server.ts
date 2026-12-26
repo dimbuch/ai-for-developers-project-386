@@ -60,30 +60,18 @@ function validateEventTypeInput(body: EventTypeBody): ValidatedEventTypeInput | 
 }
 
 /**
- * Рабочие часы (09:00–18:00 UTC) для UTC-дня заданной даты.
- * Дата приходит как plainDate (YYYY-MM-DD) или ISO-дата и парсится в полночь UTC —
- * берём UTC-компоненты этого дня, чтобы избежать TZ-сдвига.
+ * Рабочие часы (09:00–18:00 в TZ сервера) для дня заданной даты.
+ * Дата приходит как plainDate (YYYY-MM-DD) или ISO-дата и парсится в полночь UTC.
+ * Используем локальные компоненты дня (getHours, getMinutes) для работы в TZ сервера.
  */
-function workingHoursForUtcDay(date: Date): { start: Date; end: Date } {
-  const year = date.getUTCFullYear()
-  const month = date.getUTCMonth()
-  const day = date.getUTCDate()
+function workingHoursForDay(date: Date): { start: Date; end: Date } {
+  const year = date.getFullYear()
+  const month = date.getMonth()
+  const day = date.getDate()
 
   return {
-    start: new Date(Date.UTC(
-      year,
-      month,
-      day,
-      DEFAULT_WORKING_HOURS.start.getUTCHours(),
-      DEFAULT_WORKING_HOURS.start.getUTCMinutes(),
-    )),
-    end: new Date(Date.UTC(
-      year,
-      month,
-      day,
-      DEFAULT_WORKING_HOURS.end.getUTCHours(),
-      DEFAULT_WORKING_HOURS.end.getUTCMinutes(),
-    )),
+    start: new Date(year, month, day, DEFAULT_WORKING_HOURS.start.getHours(), DEFAULT_WORKING_HOURS.start.getMinutes()),
+    end: new Date(year, month, day, DEFAULT_WORKING_HOURS.end.getHours(), DEFAULT_WORKING_HOURS.end.getMinutes()),
   }
 }
 
@@ -220,7 +208,7 @@ fastify.get<{ Querystring: { eventTypeId?: string; date?: string } }>('/api/slot
   }
 
   // Рабочие часы отстраиваем по UTC-компонентам дня запрошенной даты
-  const { start: workingStart, end: workingEnd } = workingHoursForUtcDay(parsedDate)
+  const { start: workingStart, end: workingEnd } = workingHoursForDay(parsedDate)
 
   const allSlots = generateSlots(workingStart, workingEnd, eventType.durationMinutes * 60 * 1000)
   // Занятость глобальная: Слоты, занятые бронями любого Типа встречи, не возвращаются
@@ -292,7 +280,7 @@ fastify.post<{ Body: BookingBody }>('/api/bookings', async (request, reply) => {
   }
 
   // Сетка Слотов дня: рабочие часы и шаг = длительность Типа встречи
-  const { start: workingStart, end: workingEnd } = workingHoursForUtcDay(startsDate)
+  const { start: workingStart, end: workingEnd } = workingHoursForDay(startsDate)
   const allSlots = generateSlots(workingStart, workingEnd, eventType.durationMinutes * 60 * 1000)
   const startsTime = startsDate.getTime()
 
