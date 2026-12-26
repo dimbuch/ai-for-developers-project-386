@@ -228,3 +228,76 @@
   border-color: #c33;
   background-color: #fee;
 }
+
+/* Предстоящие Бронирования */
+.admin-bookings {
+  margin-top: 2rem;
+}
+
+.admin-bookings-title {
+  font-size: 1.25rem;
+  margin: 0 0 1rem;
+  color: #333;
+}
+
+.admin-bookings-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.admin-booking-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.75rem 1rem;
+  background: white;
+  border: 1px solid #e0e0e0;
+  border-radius: 6px;
+}
+
+.admin-booking-content {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: baseline;
+}
+
+.admin-booking-type {
+  font-weight: 600;
+  color: #333;
+}
+
+.admin-booking-guest {
+  color: #4b5563;
+}
+
+.admin-booking-time {
+  color: #6b7280;
+  font-size: 0.9rem;
+}
+
+.admin-booking-cancel {
+  padding: 0.4rem 0.9rem;
+  border: 2px solid #e0e0e0;
+  border-radius: 6px;
+  background: white;
+  color: #c33;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.admin-booking-cancel:hover:not(:disabled) {
+  border-color: #c33;
+  background-color: #fdf2f2;
+}
+
+.admin-booking-cancel:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}

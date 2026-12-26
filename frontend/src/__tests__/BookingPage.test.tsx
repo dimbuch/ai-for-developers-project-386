@@ -8,11 +8,13 @@ vi.mock('../api/sdk.gen', () => ({
   eventTypesList: vi.fn(),
   slotsList: vi.fn(),
   bookingsCreate: vi.fn(),
+  bookingsCancel: vi.fn(),
 }))
 
 const mockEventTypesList = vi.mocked(sdk.eventTypesList)
 const mockSlotsList = vi.mocked(sdk.slotsList)
 const mockBookingsCreate = vi.mocked(sdk.bookingsCreate)
+const mockBookingsCancel = vi.mocked(sdk.bookingsCancel)
 
 const EVENT_TYPE = { id: 'et-1', name: 'Знакомство', durationMinutes: 30 }
 const SLOT_1 = { start: '2026-12-27T10:00:00.000Z', end: '2026-12-27T10:30:00.000Z' }
@@ -150,5 +152,67 @@ describe('BookingPage', () => {
     expect(
       await screen.findByText('Этот слот только что заняли. Пожалуйста, выберите другой слот.'),
     ).toBeInTheDocument()
+  })
+
+  describe('Отмена Бронирования Гостем по Токену', () => {
+    /** Отправляет форму отмены (форма всегда отрисована на странице) */
+    function submitCancelForm() {
+      const form = screen.getByPlaceholderText('Токен отмены').closest('form')
+      if (form === null) {
+        throw new Error('Форма отмены не найдена')
+      }
+      fireEvent.submit(form)
+    }
+
+    it('показывает секцию отмены бронирования', async () => {
+      await renderPageWithSlots()
+
+      expect(screen.getByRole('heading', { name: 'Отмена бронирования' })).toBeInTheDocument()
+      expect(screen.getByPlaceholderText('Токен отмены')).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Отменить запись' })).toBeInTheDocument()
+    })
+
+    it('отменяет Бронирование по Токену и показывает сообщение об успехе', async () => {
+      await renderPageWithSlots()
+      mockBookingsCancel.mockResolvedValue({ data: undefined, error: null } as never)
+
+      fireEvent.change(screen.getByPlaceholderText('Токен отмены'), {
+        target: { value: 'token-to-cancel' },
+      })
+      submitCancelForm()
+
+      await waitFor(() => {
+        expect(mockBookingsCancel).toHaveBeenCalledWith({
+          path: { cancelToken: 'token-to-cancel' },
+        })
+      })
+      expect(await screen.findByText('Бронирование отменено')).toBeInTheDocument()
+    })
+
+    it('показывает ошибку, когда Токен не найден (404)', async () => {
+      await renderPageWithSlots()
+      mockBookingsCancel.mockResolvedValue({
+        data: null,
+        error: { code: 'not-found', message: 'Бронирование не найдено или уже отменено' },
+      } as never)
+
+      fireEvent.change(screen.getByPlaceholderText('Токен отмены'), {
+        target: { value: 'unknown-token' },
+      })
+      submitCancelForm()
+
+      expect(
+        await screen.findByText('Бронирование с этим токеном не найдено или уже отменено'),
+      ).toBeInTheDocument()
+    })
+
+    it('валидирует непустой Токен на клиенте', async () => {
+      await renderPageWithSlots()
+
+      submitCancelForm()
+
+      expect(screen.getByText('Введите токен отмены')).toBeInTheDocument()
+      expect(mockBookingsCancel).not.toHaveBeenCalled()
+    })
   })
 })

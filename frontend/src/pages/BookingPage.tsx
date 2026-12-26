@@ -1,5 +1,5 @@
 import { useState, useEffect, type FormEvent } from 'react'
-import { slotsList, eventTypesList, bookingsCreate } from '../api/sdk.gen'
+import { slotsList, eventTypesList, bookingsCreate, bookingsCancel } from '../api/sdk.gen'
 import type { Booking, EventType, Slot } from '../api/types.gen'
 import './BookingPage.css'
 
@@ -27,6 +27,12 @@ function BookingPage() {
 
   // Экран успеха: созданная Бронь с Токеном отмены
   const [createdBooking, setCreatedBooking] = useState<Booking | null>(null)
+
+  // Отмена Гостем по Токену отмены
+  const [cancelTokenInput, setCancelTokenInput] = useState<string>('')
+  const [cancelError, setCancelError] = useState<string>('')
+  const [cancelSuccess, setCancelSuccess] = useState<boolean>(false)
+  const [cancelling, setCancelling] = useState<boolean>(false)
 
   // Генерация календаря на 14 дней
   useEffect(() => {
@@ -120,6 +126,36 @@ function BookingPage() {
     setGuestName('')
     setNameError('')
     setBookingError('')
+  }
+
+  // Отмена Гостем по Токену отмены (204 — успех, 404 — не найдено или уже отменено)
+  const handleCancelBooking = async (e: FormEvent) => {
+    e.preventDefault()
+
+    const token = cancelTokenInput.trim()
+    if (!token) {
+      setCancelError('Введите токен отмены')
+      return
+    }
+
+    setCancelError('')
+    setCancelSuccess(false)
+    setCancelling(true)
+
+    try {
+      const response = await bookingsCancel({ path: { cancelToken: token } })
+
+      if (response.error) {
+        setCancelError('Бронирование с этим токеном не найдено или уже отменено')
+      } else {
+        setCancelSuccess(true)
+        setCancelTokenInput('')
+      }
+    } catch {
+      setCancelError('Не удалось отменить бронирование')
+    } finally {
+      setCancelling(false)
+    }
   }
 
   // Создание Бронирования: клиентская валидация имени (1–100 символов)
@@ -228,6 +264,7 @@ function BookingPage() {
               {calendarDays.map((day) => (
                 <button
                   key={day.date}
+                  data-testid={`calendar-day-${day.date}`}
                   className={`calendar-day ${selectedDate === day.date ? 'selected' : ''}`}
                   onClick={() => {
                     setSelectedDate(day.date)
@@ -256,6 +293,7 @@ function BookingPage() {
                 {slots.map((slot) => (
                   <button
                     key={slot.start}
+                    data-testid="slot-button"
                     className={`slot-button ${selectedSlot?.start === slot.start ? 'selected' : ''}`}
                     onClick={() => handleSelectSlot(slot)}
                   >
@@ -309,6 +347,41 @@ function BookingPage() {
           )}
         </div>
       )}
+
+      {/* Отмена Бронирования Гостем по Токену отмены — доступна всегда */}
+      <section className="booking-section booking-cancel-section">
+        <h2 className="booking-section-title">Отмена бронирования</h2>
+        <p className="booking-cancel-hint">
+          Введите Токен отмены, который вы получили при создании бронирования
+        </p>
+
+        {cancelSuccess && (
+          <div className="booking-cancel-success" role="status">
+            Бронирование отменено
+          </div>
+        )}
+        {cancelError && (
+          <div className="booking-error" role="alert">{cancelError}</div>
+        )}
+
+        <form className="booking-cancel-form" onSubmit={handleCancelBooking}>
+          <input
+            className="booking-cancel-input"
+            type="text"
+            value={cancelTokenInput}
+            onChange={(e) => setCancelTokenInput(e.target.value)}
+            placeholder="Токен отмены"
+            aria-label="Токен отмены"
+          />
+          <button
+            className="booking-cancel-submit"
+            type="submit"
+            disabled={cancelling}
+          >
+            {cancelling ? 'Отмена...' : 'Отменить запись'}
+          </button>
+        </form>
+      </section>
     </main>
   )
 }

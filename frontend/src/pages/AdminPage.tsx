@@ -5,13 +5,26 @@ import {
   eventTypesCreate, 
   eventTypesUpdate, 
   eventTypesRemove,
+  ownerBookingsList,
+  ownerBookingsCancel,
   type EventType,
   type EventTypeInput,
-  type DurationMinutes 
+  type DurationMinutes,
+  type Booking
 } from '../api'
 import './AdminPage.css'
 
 const DURATIONS: DurationMinutes[] = [15, 30, 45, 60]
+
+/** Форматирует время встречи: «27 дек., 10:00» */
+function formatBookingTime(isoString: string): string {
+  return new Date(isoString).toLocaleString('ru-RU', {
+    day: 'numeric',
+    month: 'short',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
+}
 
 function AdminPage() {
   const [eventTypes, setEventTypes] = useState<EventType[]>([])
@@ -25,6 +38,31 @@ function AdminPage() {
     durationMinutes: 30
   })
   const [submitError, setSubmitError] = useState<string | null>(null)
+
+  // Предстоящие Бронирования Владельца
+  const [bookings, setBookings] = useState<Booking[]>([])
+  const [bookingsLoading, setBookingsLoading] = useState(true)
+  const [bookingsError, setBookingsError] = useState<string | null>(null)
+  const [cancellingId, setCancellingId] = useState<string | null>(null)
+
+  // Загрузка предстоящих Бронирований
+  const loadBookings = async () => {
+    try {
+      const { data, error: err } = await ownerBookingsList()
+      if (err) {
+        setBookingsError('Не удалось загрузить предстоящие Бронирования')
+        setBookings([])
+      } else {
+        setBookings(data ?? [])
+        setBookingsError(null)
+      }
+    } catch {
+      setBookingsError('Ошибка сети при загрузке Бронирований')
+      setBookings([])
+    } finally {
+      setBookingsLoading(false)
+    }
+  }
 
   useEffect(() => {
     let cancelled = false
@@ -51,11 +89,34 @@ function AdminPage() {
     }
 
     load()
+    loadBookings()
 
     return () => {
       cancelled = true
     }
   }, [])
+
+  // Отмена Бронирования Владельцем: 204 — успех, затем перезагрузка списка
+  const handleCancelBooking = async (id: string) => {
+    setCancellingId(id)
+    setBookingsError(null)
+
+    try {
+      const { error: err } = await ownerBookingsCancel({
+        path: { id },
+      })
+
+      if (err) {
+        setBookingsError('Не удалось отменить Бронирование')
+      } else {
+        await loadBookings()
+      }
+    } catch {
+      setBookingsError('Ошибка сети при отмене Бронирования')
+    } finally {
+      setCancellingId(null)
+    }
+  }
 
   const resetForm = () => {
     setFormData({ name: '', description: '', durationMinutes: 30 })
@@ -250,6 +311,46 @@ function AdminPage() {
               ))}
             </ul>
           )}
+
+          {/* Предстоящие Бронирования */}
+          <section className="admin-bookings">
+            <h2 className="admin-bookings-title">Предстоящие встречи</h2>
+
+            {bookingsError && (
+              <p className="admin-error" role="alert">{bookingsError}</p>
+            )}
+
+            {bookingsLoading ? (
+              <p className="admin-status">Загрузка…</p>
+            ) : bookings.length === 0 ? (
+              <p className="admin-empty">Пока нет предстоящих встреч.</p>
+            ) : (
+              <ul className="admin-bookings-list">
+                {bookings.map((booking) => (
+                  <li
+                    key={booking.id}
+                    className="admin-booking-item"
+                    data-testid="owner-booking-item"
+                  >
+                    <div className="admin-booking-content">
+                      <span className="admin-booking-type">{booking.eventTypeName}</span>
+                      <span className="admin-booking-guest">{booking.guestName}</span>
+                      <span className="admin-booking-time">
+                        {formatBookingTime(booking.startsAt)}
+                      </span>
+                    </div>
+                    <button
+                      className="admin-booking-cancel"
+                      disabled={cancellingId === booking.id}
+                      onClick={() => handleCancelBooking(booking.id)}
+                    >
+                      {cancellingId === booking.id ? 'Отмена…' : 'Отменить'}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
         </>
       )}
 

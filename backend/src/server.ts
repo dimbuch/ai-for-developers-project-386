@@ -8,10 +8,10 @@ import {
   updateEventType,
   deleteEventType,
 } from './repositories/event-types.js'
-import { getBookingsByEventType, addBooking } from './repositories/bookings.js'
+import { getBookingsByEventType, addBooking, getAllBookings, getBookingById, getBookingByCancelToken, updateBooking } from './repositories/bookings.js'
 import { generateSlots } from './domain/slots.js'
 import { filterAvailableSlots } from './domain/filter-slots.js'
-import { isValidBookingWindow, isValidDuration, isValidGuestName } from './domain/validation.js'
+import { isValidBookingWindow, isValidDuration, isValidGuestName, isValidUUID } from './domain/validation.js'
 import { DEFAULT_WORKING_HOURS, BOOKING_WINDOW_DAYS } from './domain/types.js'
 import type { Booking, DurationMinutes } from './domain/types.js'
 
@@ -322,6 +322,80 @@ fastify.post<{ Body: BookingBody }>('/api/bookings', async (request, reply) => {
     cancelled: booking.cancelled,
     createdAt: booking.createdAt.toISOString(),
   })
+})
+
+// ─── Бронирования Владельца ───────────────────────────────────────────────────
+
+// GET /api/bookings — предстоящие Бронирования, отсортированные по времени начала.
+// Фильтры: eventTypeId? — по Типу встречи; from? — нижняя граница периода (UTC, по умолчанию сейчас).
+fastify.get<{ Querystring: { eventTypeId?: string; from?: string } }>('/api/bookings', async (request, reply) => {
+  const { eventTypeId, from } = request.query
+
+  if (eventTypeId !== undefined && !getEventTypeById(eventTypeId)) {
+    return reply.code(404).send({
+      code: 'not-found',
+      message: 'Тип встречи не найден',
+    })
+  }
+
+  let fromTime: Date
+  if (from !== undefined) {
+    fromTime = new Date(from)
+    if (Number.isNaN(fromTime.getTime())) {
+      return reply.code(400).send({
+        code: 'validation-error',
+        message: 'Невалидный формат параметра from (ожидается ISO 8601, UTC)',
+      })
+    }
+  } else {
+    // По умолчанию — нижняя граница «сейчас»: показываем только предстоящие Бронирования
+    fromTime = new Date()
+  }
+
+  const upcoming = getAllBookings()
+    .filter(b => !b.cancelled)
+    .filter(b => b.startsAt.getTime() >= fromTime.getTime())
+    .filter(b => eventTypeId === undefined || b.eventTypeId === eventTypeId)
+    .sort((a, b) => a.startsAt.getTime() - b.startsAt.getTime())
+
+  // Токен отмены намеренно не включаем: он возвращается только при создании
+  return upcoming.map(b => ({
+    id: b.id,
+    eventTypeId: b.eventTypeId,
+    eventTypeName: getEventTypeById(b.eventTypeId)?.name ?? '',
+    guestName: b.guestName,
+    startsAt: b.startsAt.toISOString(),
+    endsAt: b.endsAt.toISOString(),
+    cancelled: b.cancelled,
+    createdAt: b.createdAt.toISOString(),
+  }))
+})
+
+// Отмена Бронирования: Гость отменяет по Токену отмены, Владелец — по id Бронирования.
+// Оба идентификатора — UUID v4, поэтому маршрут один: сначала ищем по Токену, затем по id.
+// Отменённое Бронирование освобождает Слот (фильтр !cancelled в занятости и в списке).
+fastify.delete<{ Params: { id: string } }>('/api/bookings/:id', async (request, reply) => {
+  const { id } = request.params
+
+  if (!isValidUUID(id)) {
+    return reply.code(400).send({
+      code: 'validation-error',
+      message: 'Невалидный формат идентификатора (ожидается UUID v4: Токен отмены или id Бронирования)',
+    })
+  }
+
+  const booking = getBookingByCancelToken(id) ?? getBookingById(id)
+
+  // Повторная отмена и несуществующий идентификатор — 404
+  if (!booking || booking.cancelled) {
+    return reply.code(404).send({
+      code: 'not-found',
+      message: 'Бронирование не найдено или уже отменено',
+    })
+  }
+
+  updateBooking(booking.id, { cancelled: true })
+  return reply.code(204).send()
 })
 
 // Запуск сервера только при прямом запуске файла (не при импорте в тестах).

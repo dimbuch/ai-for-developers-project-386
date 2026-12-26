@@ -9,16 +9,23 @@ vi.mock('../api', () => ({
   eventTypesCreate: vi.fn(),
   eventTypesUpdate: vi.fn(),
   eventTypesRemove: vi.fn(),
+  ownerBookingsList: vi.fn(),
+  ownerBookingsCancel: vi.fn(),
 }))
 
 const mockEventTypesList = vi.mocked(api.eventTypesList)
 const mockEventTypesCreate = vi.mocked(api.eventTypesCreate)
 const mockEventTypesUpdate = vi.mocked(api.eventTypesUpdate)
 const mockEventTypesRemove = vi.mocked(api.eventTypesRemove)
+const mockOwnerBookingsList = vi.mocked(api.ownerBookingsList)
+const mockOwnerBookingsCancel = vi.mocked(api.ownerBookingsCancel)
 
 describe('AdminPage', () => {
   beforeEach(() => {
     vi.resetAllMocks()
+    // По умолчанию: пустой список бронирований
+    mockOwnerBookingsList.mockResolvedValue({ data: [], error: null } as never)
+    mockOwnerBookingsCancel.mockResolvedValue({ data: undefined, error: null } as never)
   })
 
   it('рендерит заголовок и подзаголовок', () => {
@@ -160,5 +167,122 @@ describe('AdminPage', () => {
     await waitFor(() => {
       expect(screen.getByRole('alert')).toHaveTextContent('Не удалось удалить Тип встречи')
     })
+  })
+
+  it('отображает предстоящие Бронирования Владельца', async () => {
+    mockEventTypesList.mockResolvedValue({ data: [], error: null } as never)
+    mockOwnerBookingsList.mockResolvedValue({
+      data: [
+        {
+          id: 'b-1',
+          eventTypeId: 'et-1',
+          eventTypeName: 'Знакомство',
+          guestName: 'Иван Гость',
+          startsAt: '2026-12-27T10:00:00.000Z',
+          endsAt: '2026-12-27T10:30:00.000Z',
+          cancelled: false,
+          createdAt: '2026-12-26T12:00:00.000Z',
+        },
+      ],
+      error: null,
+    } as never)
+
+    render(
+      <MemoryRouter>
+        <AdminPage />
+      </MemoryRouter>,
+    )
+
+    expect(await screen.findByTestId('owner-booking-item')).toBeInTheDocument()
+    expect(screen.getByText('Знакомство')).toBeInTheDocument()
+    expect(screen.getByText('Иван Гость')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Отменить' })).toBeInTheDocument()
+  })
+
+  it('показывает пустое состояние, когда предстоящих Бронирований нет', async () => {
+    mockEventTypesList.mockResolvedValue({ data: [], error: null } as never)
+
+    render(
+      <MemoryRouter>
+        <AdminPage />
+      </MemoryRouter>,
+    )
+
+    expect(await screen.findByText('Пока нет предстоящих встреч.')).toBeInTheDocument()
+  })
+
+  it('отменяет Бронирование по кнопке и перезагружает список', async () => {
+    mockEventTypesList.mockResolvedValue({
+      data: [{ id: 'et-1', name: 'Знакомство', durationMinutes: 30 }],
+      error: null,
+    } as never)
+    mockOwnerBookingsList.mockResolvedValue({
+      data: [
+        {
+          id: 'b-1',
+          eventTypeId: 'et-1',
+          eventTypeName: 'Знакомство',
+          guestName: 'Иван Гость',
+          startsAt: '2026-12-27T10:00:00.000Z',
+          endsAt: '2026-12-27T10:30:00.000Z',
+          cancelled: false,
+          createdAt: '2026-12-26T12:00:00.000Z',
+        },
+      ],
+      error: null,
+    } as never)
+
+    render(
+      <MemoryRouter>
+        <AdminPage />
+      </MemoryRouter>,
+    )
+
+    const cancelButton = await screen.findByRole('button', { name: 'Отменить' })
+    fireEvent.click(cancelButton)
+
+    await waitFor(() => {
+      expect(mockOwnerBookingsCancel).toHaveBeenCalledWith({
+        path: { id: 'b-1' },
+      })
+    })
+
+    // Список перезагружен: ownerBookingsList вызван повторно (начальная + после отмены)
+    await waitFor(() => {
+      expect(mockOwnerBookingsList).toHaveBeenCalledTimes(2)
+    })
+  })
+
+  it('показывает ошибку при сбое отмены Бронирования', async () => {
+    mockEventTypesList.mockResolvedValue({ data: [], error: null } as never)
+    mockOwnerBookingsList.mockResolvedValue({
+      data: [
+        {
+          id: 'b-1',
+          eventTypeId: 'et-1',
+          eventTypeName: 'Знакомство',
+          guestName: 'Иван Гость',
+          startsAt: '2026-12-27T10:00:00.000Z',
+          endsAt: '2026-12-27T10:30:00.000Z',
+          cancelled: false,
+          createdAt: '2026-12-26T12:00:00.000Z',
+        },
+      ],
+      error: null,
+    } as never)
+    mockOwnerBookingsCancel.mockResolvedValue({
+      data: null,
+      error: { code: 'not-found', message: 'Бронирование не найдено или уже отменено' },
+    } as never)
+
+    render(
+      <MemoryRouter>
+        <AdminPage />
+      </MemoryRouter>,
+    )
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Отменить' }))
+
+    expect(await screen.findByText('Не удалось отменить Бронирование')).toBeInTheDocument()
   })
 })

@@ -18,6 +18,10 @@ export function getBookingById(id: string): Booking | undefined {
   return bookings.get(id)
 }
 
+export function getBookingByCancelToken(cancelToken: string): Booking | undefined {
+  return Array.from(bookings.values()).find(b => b.cancelToken === cancelToken)
+}
+
 export function updateBooking(id: string, updates: Partial<Booking>): void {
   const booking = bookings.get(id)
   if (booking) {
