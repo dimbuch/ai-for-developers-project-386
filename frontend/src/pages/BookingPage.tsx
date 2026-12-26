@@ -1,4 +1,4 @@
-import { useState, useEffect, type FormEvent } from 'react'
+import { useState, useEffect, useCallback, type FormEvent } from 'react'
 import { slotsList, eventTypesList, bookingsCreate, bookingsCancel } from '../api/sdk.gen'
 import type { Booking, EventType, Slot } from '../api/types.gen'
 import './BookingPage.css'
@@ -74,35 +74,36 @@ function BookingPage() {
     loadEventTypes()
   }, [])
 
-  // Загрузка слотов при изменении типа встречи или даты
-  useEffect(() => {
+  // Загрузка слотов: вынесена в useCallback для переиспользования
+  const loadSlots = useCallback(async () => {
     if (!selectedEventType || !selectedDate) return
 
-    const loadSlots = async () => {
-      setLoading(true)
-      setError('')
+    setLoading(true)
+    setError('')
 
-      try {
-        const response = await slotsList({
-          query: {
-            eventTypeId: selectedEventType.id,
-            date: selectedDate,
-          },
-        })
+    try {
+      const response = await slotsList({
+        query: {
+          eventTypeId: selectedEventType.id,
+          date: selectedDate,
+        },
+      })
 
-        if (response.data) {
-          setSlots(response.data)
-        }
-      } catch {
-        setError('Не удалось загрузить слоты')
-        setSlots([])
-      } finally {
-        setLoading(false)
+      if (response.data) {
+        setSlots(response.data)
       }
+    } catch {
+      setError('Не удалось загрузить слоты')
+      setSlots([])
+    } finally {
+      setLoading(false)
     }
-
-    loadSlots()
   }, [selectedEventType, selectedDate])
+
+  // Загрузка слотов при изменении типа встречи или даты
+  useEffect(() => {
+    loadSlots()
+  }, [loadSlots])
 
   const formatSlotTime = (isoString: string) => {
     const date = new Date(isoString)
@@ -117,13 +118,14 @@ function BookingPage() {
     setCreatedBooking(null)
   }
 
-  // Сброс после успеха: форма нового бронирования
+  // Сброс после успеха: форма нового бронирования + перезагрузка слотов
   const handleBookAnother = () => {
     setCreatedBooking(null)
     setSelectedSlot(null)
     setGuestName('')
     setNameError('')
     setBookingError('')
+    loadSlots()
   }
 
   // Отмена Гостем по Токену отмены (204 — успех, 404 — не найдено или уже отменено)
@@ -148,6 +150,7 @@ function BookingPage() {
       } else {
         setCancelSuccess(true)
         setCancelTokenInput('')
+        loadSlots()
       }
     } catch {
       setCancelError('Не удалось отменить бронирование')
