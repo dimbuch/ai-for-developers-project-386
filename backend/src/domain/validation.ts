@@ -25,15 +25,28 @@ export function isValidUUID(id: unknown): id is string {
 
 /** Валидация даты в окне записи (сегодня + 13 следующих дней) */
 export function isValidBookingWindow(date: Date, windowDays: number = 14): boolean {
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
+  const now = new Date()
+  
+  // Начало сегодняшнего дня (00:00:00.000)
+  const todayStart = new Date(now)
+  todayStart.setHours(0, 0, 0, 0)
+  
+  // Конец последнего дня в окне записи (23:59:59.999)
+  const windowEnd = new Date(todayStart)
+  windowEnd.setDate(windowEnd.getDate() + windowDays - 1)
+  windowEnd.setHours(23, 59, 59, 999)
   
   const dateToCheck = new Date(date)
-  dateToCheck.setHours(0, 0, 0, 0)
   
-  const maxDate = new Date(today)
-  maxDate.setDate(maxDate.getDate() + windowDays - 1)
-  maxDate.setHours(23, 59, 59, 999)
+  // Если проверяемая дата — сегодняшний день, проверяем что время >= сейчас
+  const dateStart = new Date(dateToCheck)
+  dateStart.setHours(0, 0, 0, 0)
   
-  return dateToCheck >= today && dateToCheck <= maxDate
+  if (dateStart.getTime() === todayStart.getTime()) {
+    // Сегодняшний день: время должно быть >= текущего момента
+    return dateToCheck >= now
+  }
+  
+  // Для других дней: проверяем что дата в диапазоне [сегодня, конец окна]
+  return dateToCheck >= todayStart && dateToCheck <= windowEnd
 }
