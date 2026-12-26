@@ -28,7 +28,7 @@ mise run build      # сборка обоих пакетов
 
 **Frontend**: Vite + React, точка входа `frontend/src/main.tsx`, компонент `App.tsx`. Прокси `/api/*` → `http://localhost:3000/*` настроен в `vite.config.ts`.
 
-**Тесты**: backend использует `fastify.inject()` для изолированных HTTP-тестов без запуска сервера. Frontend пока содержит только smoke-тест.
+**Тесты**: backend использует `fastify.inject()` для изолированных HTTP-тестов без запуска сервера. Frontend использует `@testing-library/react` + `vitest` (jsdom) для UI-тестов компонентов.
 
 ## Конфигурация
 
