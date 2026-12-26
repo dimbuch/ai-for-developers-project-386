@@ -75,10 +75,24 @@ describe('BookingPage', () => {
       </MemoryRouter>,
     )
 
+    // Детерминированная синхронизация: дожидаемся завершения загрузки слотов —
+    // индикатор «Загрузка...» исчезает, состояние пустого дня отрисовано.
+    // Таймаут 5000 мс — CI-раннер медленнее локального
+    await waitFor(
+      () => {
+        expect(screen.queryByText('Загрузка...')).not.toBeInTheDocument()
+      },
+      { timeout: 5000 },
+    )
+
     // Критерий готовности тикета #9: Гость понимает, почему день пуст
-    expect(await screen.findByText('На этот день нет свободных слотов')).toBeInTheDocument()
     expect(
-      await screen.findByText(/все интервалы этого дня уже забронированы/),
+      await screen.findByText('На этот день нет свободных слотов', undefined, { timeout: 5000 }),
+    ).toBeInTheDocument()
+    expect(
+      await screen.findByText(/все интервалы этого дня уже забронированы/, undefined, {
+        timeout: 5000,
+      }),
     ).toBeInTheDocument()
   })
 
