@@ -15,17 +15,26 @@ fastify.get('/health', async () => {
   return { status: 'ok', timestamp: new Date().toISOString() }
 })
 
-// Запуск сервера
-const start = async () => {
-  try {
-    await fastify.listen({ port: 3000, host: '0.0.0.0' })
-    console.log('🚀 Backend сервер запущен на http://localhost:3000')
-  } catch (err) {
-    fastify.log.error(err)
-    process.exit(1)
-  }
-}
+// Типы встречи (Владелец). На этом шаге — пустой список: доменная логика
+// (хранение, валидация, CRUD) добавляется в тикете «Домен» и «Типы встречи».
+// Контракт: GET /api/event-types → EventType[] (см. backend/spec/calendar.tsp).
+fastify.get('/api/event-types', async () => {
+  return []
+})
 
-start()
+// Запуск сервера только при прямом запуске файла (не при импорте в тестах).
+if (import.meta.main) {
+  const start = async () => {
+    try {
+      await fastify.listen({ port: 3000, host: '0.0.0.0' })
+      console.log('🚀 Backend сервер запущен на http://localhost:3000')
+    } catch (err) {
+      fastify.log.error(err)
+      process.exit(1)
+    }
+  }
+
+  start()
+}
 
 export { fastify }
