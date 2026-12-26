@@ -7,6 +7,7 @@ run = """
 cd backend && npm install
 cd ../backend/spec && npm install
 cd ../frontend && npm install
+cd ../e2e && npm install
 """
 
 [tasks.dev-backend]
@@ -64,4 +65,10 @@ cd ../../frontend && npx openapi-ts --input ../backend/spec/tsp-output/@typespec
 description = "Проверка актуальности сгенерированного SDK (дрейф между контрактом и кодом)"
 run = """
 cd frontend && node scripts/check-sdk-gen.mjs
+"""
+
+[tasks.e2e]
+description = "E2E-тесты (Playwright): сквозной сценарий бронирования на реальных серверах"
+run = """
+cd e2e && npm test
 """

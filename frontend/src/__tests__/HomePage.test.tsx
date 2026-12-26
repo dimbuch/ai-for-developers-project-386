@@ -29,7 +29,7 @@ describe('HomePage', () => {
     expect(screen.getByText('Запись на 14 дней вперёд')).toBeInTheDocument()
   })
 
-  it('ведёт на страницу записи по клику на CTA', () => {
+  it('ведёт на страницу записи по клику на CTA', async () => {
     render(
       <MemoryRouter initialEntries={['/']}>
         <App />
@@ -39,6 +39,9 @@ describe('HomePage', () => {
     fireEvent.click(screen.getByRole('link', { name: 'Записаться' }))
 
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Страница записи')
-    expect(screen.getByText('Эта страница в разработке')).toBeInTheDocument()
+
+    // Ждём пока загрузится страница записи и отобразится пустое состояние
+    const emptyMessage = await screen.findByText('Пока нет доступных типов встреч')
+    expect(emptyMessage).toBeInTheDocument()
   })
 })

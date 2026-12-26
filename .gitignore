@@ -10,6 +10,11 @@ backend/dist/
 frontend/dist/
 backend/spec/tsp-output/
 
+# TypeScript build artifacts (tsc -b, composite projects)
+*.tsbuildinfo
+frontend/vite.config.js
+frontend/vite.config.d.ts
+
 # Logs
 *.log
 npm-debug.log*
@@ -38,6 +43,12 @@ pnpm-debug.log*
 # Test coverage
 coverage/
 .nyc_output/
+
+# Playwright (e2e)
+e2e/test-results/
+e2e/playwright-report/
+e2e/blob-report/
+e2e/.last-run.json
 
 # mise
 .mise/
