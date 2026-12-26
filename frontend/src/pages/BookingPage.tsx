@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { slotsList, eventTypesList, bookingsCreate, bookingsCancel } from '../api/sdk.gen'
 import type { Booking, EventType, Slot } from '../api/types.gen'
 import './BookingPage.css'
@@ -385,6 +386,12 @@ function BookingPage() {
           </button>
         </form>
       </section>
+
+      <footer className="booking-footer">
+        <Link to="/" className="booking-back-link">
+          ← На главную
+        </Link>
+      </footer>
     </main>
   )
 }

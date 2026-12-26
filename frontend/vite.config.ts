@@ -1,4 +1,4 @@
-import { defineConfig } from 'vitest/config'
+import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
 // https://vitejs.dev/config/
@@ -7,16 +7,12 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
-      // РљРѕРЅС‚СЂР°РєС‚ Р¶РёРІС‘С‚ РЅР° /api/... (СЃРј. backend/spec/calendar.tsp),
-      // РїРѕСЌС‚РѕРјСѓ РїСЂРѕРєСЃРёСЂСѓРµРј Р±РµР· РёР·РјРµРЅРµРЅРёСЏ РїСѓС‚Рё.
+      // Контракт живёт на /api/... (см. backend/spec/calendar.tsp),
+      // поэтому проксируем без изменения пути.
       '/api': {
         target: 'http://localhost:3000',
         changeOrigin: true,
       },
     },
-  },
-  test: {
-    environment: 'jsdom',
-    setupFiles: ['./src/test/setup.ts'],
   },
 })

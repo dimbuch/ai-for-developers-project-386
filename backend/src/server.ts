@@ -1,6 +1,8 @@
 import Fastify from 'fastify'
 import cors from '@fastify/cors'
+import fastifyStatic from '@fastify/static'
 import { randomUUID } from 'node:crypto'
+import { join } from 'node:path'
 import {
   getAllEventTypes,
   getEventTypeById,
@@ -23,6 +25,23 @@ const fastify = Fastify({
 await fastify.register(cors, {
   origin: true
 })
+
+// Раздача статических файлов фронтенда (для продакшена в Docker)
+const staticDir = process.env.STATIC_DIR
+if (staticDir) {
+  await fastify.register(fastifyStatic, {
+    root: join(process.cwd(), staticDir),
+    prefix: '/',
+  })
+
+  // SPA fallback: все не-API маршруты отдают index.html
+  fastify.setNotFoundHandler((request, reply) => {
+    if (request.url.startsWith('/api/')) {
+      return reply.code(404).send({ code: 'not-found', message: 'Ресурс не найден' })
+    }
+    return reply.sendFile('index.html')
+  })
+}
 
 // Тело запроса создания/обновления Типа встречи: поля unknown — валидируются в рантайме
 type EventTypeBody = {
@@ -413,8 +432,9 @@ fastify.delete<{ Params: { id: string } }>('/api/bookings/:id', async (request, 
 if (import.meta.main) {
   const start = async () => {
     try {
-      await fastify.listen({ port: 3000, host: '0.0.0.0' })
-      console.log('🚀 Backend сервер запущен на http://localhost:3000')
+      const port = Number(process.env.PORT ?? 3000)
+      await fastify.listen({ port, host: '0.0.0.0' })
+      console.log(`🚀 Backend сервер запущен на http://localhost:${port}`)
     } catch (err) {
       fastify.log.error(err)
       process.exit(1)

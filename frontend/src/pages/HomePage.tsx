@@ -20,6 +20,11 @@ function HomePage() {
           <li className="feature-item">Запись на 14 дней вперёд</li>
         </ul>
       </section>
+      <footer className="home-footer">
+        <Link to="/admin" className="admin-link">
+          Админка
+        </Link>
+      </footer>
     </main>
   )
 }
